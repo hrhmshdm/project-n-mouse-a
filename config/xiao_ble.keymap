@@ -61,6 +61,14 @@
             #binding-cells = <0>;
             bindings = <&bt BT_CLR>;
         };
+
+        // Bootloader macro for hold-tap
+        // hold-tap用ブートローダー起動マクロ
+        bootloader_m: bootloader_macro {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bootloader>;
+        };
     };
 
     // ==========================================================
@@ -97,6 +105,16 @@
             bindings = <&bt_clr_m>, <&bt_nxt_m>;
         };
 
+        // Layer 2 SW5 (EX): Tap for Next BT Profile, Hold (2 sec) for Bootloader
+        // レイヤー2 SW5（EX）：短押しで次のBT切替、2秒長押しでブートローダー起動
+        ex_layer2_ht: ex_layer2_hold_tap {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "hold-preferred";
+            tapping-term-ms = <2000>;
+            bindings = <&bootloader_m>, <&bt_nxt_m>;
+        };
+
         // Direct 1-pulse to 1-report integer wheel scroll behavior (ported for ZMK v0.3)
         // 1ノッチ＝1ダイレクト送信の低遅延スクロール動作（v0.3移植版）
         ec_ms: encoder_mouse_scroll {
@@ -126,11 +144,11 @@
         // Layer 1: Navigation Layer / ナビゲーションレイヤー（サイドボタン長押し中）
         scroll_layer {
             bindings = <
-                &mkp MB5                    // 0: Side + LCLK: Forward (MB5) / 進む
+                &kp LC(V)                   // 0: Side + LCLK: Paste (Ctrl+V) / ペースト
                 &lt_paste_layer2 2 LC(V)    // 1: Side + RCLK (Tap: Paste Ctrl+V / Hold: Layer 2)
                 &kp LG(TAB)                 // 2: Side + MCLK: Task View (Win + Tab)
                 &trans                      // 3: Side Button (Transparent)
-                &bootloader                 // 4: EX Switch: DFU Bootloader Mode / 書込モード
+                &kp LC(C)                   // 4: Side + EX: Copy (Ctrl+C) / コピー
             >;
             sensor-bindings = <&ec_ms SCRL_LEFT SCRL_RIGHT>;
         };
@@ -138,11 +156,11 @@
         // Layer 2: System & Profile Layer / システム・BT切替レイヤー（サイド ＋ 右クリック長押し中）
         fast_scroll_layer {
             bindings = <
-                &bt BT_SEL 0     // 0: Side + RCLK + LCLK: Select Profile 0
-                &trans           // 1: Transparent
-                &bt BT_SEL 1     // 2: Side + RCLK + MCLK: Select Profile 1
-                &trans           // 3: Transparent
-                &bt_mode 0 0     // 4: EX Switch (Tap: Next BT / Hold 2s: Clear BT)
+                &bt BT_SEL 0      // 0: Side + RCLK + LCLK: Select Profile 0
+                &trans            // 1: Transparent
+                &bt BT_SEL 1      // 2: Side + RCLK + MCLK: Select Profile 1
+                &trans            // 3: Transparent
+                &ex_layer2_ht 0 0 // 4: EX Switch (Tap: Next BT / Hold 2s: Bootloader)
             >;
             sensor-bindings = <&ec_ms SCRL_UP SCRL_DOWN>;
         };
