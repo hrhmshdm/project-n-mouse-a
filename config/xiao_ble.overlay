@@ -19,18 +19,18 @@
         compatible = "zmk,kscan-gpio-direct";
         wakeup-source;
         input-gpios
-            = <&xiao_d 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>
-            , <&xiao_d 1 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>
-            , <&xiao_d 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>
-            , <&xiao_d 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>
-            , <&xiao_d 4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>
+            = <&xiao_d 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>   // 0: SW1 BTN_LEFT (D9)
+            , <&xiao_d 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>   // 1: SW2 BTN_RIGHT (D8)
+            , <&xiao_d 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>   // 2: SW3 BTN_MIDDLE (D7)
+            , <&xiao_d 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>   // 3: SW4 BTN_SIDE (D0)
+            , <&xiao_d 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>  // 4: SW5 BTN_EX (D10)
             ;
     };
 
     left_encoder: encoder_left {
         compatible = "alps,ec11";
-        a-gpios = <&xiao_d 5 GPIO_ACTIVE_HIGH>;
-        b-gpios = <&xiao_d 6 GPIO_ACTIVE_HIGH>;
+        a-gpios = <&xiao_d 1 GPIO_ACTIVE_HIGH>;  // ENC_A (D1, external 100k pull-up)
+        b-gpios = <&xiao_d 2 GPIO_ACTIVE_HIGH>;  // ENC_B (D2, external 100k pull-up)
         steps = <12>;
         status = "okay";
     };
@@ -52,28 +52,34 @@
     };
 };
 
+/* Enable internal DC/DC converter (ZMK v0.4 / Zephyr 4.1) */
 &reg1 {
     regulator-initial-mode = <NRF5X_REG_MODE_DCDC>;
 };
 
+/* Disable unused I2C0 (D4/D5) and UART0 (D6/D7) to avoid pin conflicts */
 &i2c0 {
+    status = "disabled";
+};
+
+&uart0 {
     status = "disabled";
 };
 
 &pinctrl {
     spi2_default: spi2_default {
         group1 {
-            psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
-                    <NRF_PSEL(SPIM_MOSI, 1, 14)>,
-                    <NRF_PSEL(SPIM_MISO, 1, 14)>;
+            psels = <NRF_PSEL(SPIM_SCK, 0, 5)>,   // D5 (P0.05) -> SCLK
+                    <NRF_PSEL(SPIM_MOSI, 1, 11)>, // D6 (P1.11) -> SDIO
+                    <NRF_PSEL(SPIM_MISO, 1, 11)>; // D6 (P1.11) -> SDIO (3-wire SPI)
         };
     };
 
     spi2_sleep: spi2_sleep {
         group1 {
-            psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
-                    <NRF_PSEL(SPIM_MOSI, 1, 14)>,
-                    <NRF_PSEL(SPIM_MISO, 1, 14)>;
+            psels = <NRF_PSEL(SPIM_SCK, 0, 5)>,
+                    <NRF_PSEL(SPIM_MOSI, 1, 11)>,
+                    <NRF_PSEL(SPIM_MISO, 1, 11)>;
             low-power-enable;
         };
     };
@@ -85,14 +91,14 @@
     pinctrl-0 = <&spi2_default>;
     pinctrl-1 = <&spi2_sleep>;
     pinctrl-names = "default", "sleep";
-    cs-gpios = <&xiao_d 7 GPIO_ACTIVE_LOW>;
+    cs-gpios = <&xiao_d 4 GPIO_ACTIVE_LOW>; // D4 -> nCS
 
     pd0: pd@0 {
         compatible = "pixart,pmw3610-alt";
         status = "okay";
         reg = <0>;
         spi-max-frequency = <2000000>;
-        irq-gpios = <&xiao_d 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        irq-gpios = <&xiao_d 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; // D3 -> MOTION
         cpi = <1000>;
         evt-type = <INPUT_EV_REL>;
         x-input-code = <INPUT_REL_X>;
