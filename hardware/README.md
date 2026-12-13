@@ -2,6 +2,8 @@
 
 This directory stores the hardware design references for **Project N-Mouse(a)** (V2).
 
+<img width="2755" height="2066" alt="IMG_5955" src="https://github.com/user-attachments/assets/01d458a0-a6f7-4b15-bf36-d3631db9d92a" />
+
 > **License Notice**: All files in this `hardware/` directory are licensed under **[CC BY-NC-ND 4.0](LICENSE)**. Commercial use, redistribution of derivatives, or reuse/modification of PCB designs and 3D enclosure shapes requires prior contact via [GitHub Issues](https://github.com/hrhmshdm/project-n-mouse-a/issues) or `gamiiiiii68@gmail.com`.
 
 ## Directory Structure / フォルダ構成
