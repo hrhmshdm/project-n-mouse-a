@@ -176,7 +176,7 @@
                 &mkp LCLK                   // 0: Left Click
                 &mkp RCLK                   // 1: Right Click
                 &mkp MCLK                   // 2: Middle Click
-                &lt_kp MAC_NAV LG(RBKT)     // 3: Side (Tap: Back Cmd+[ on JIS / Hold: MAC_NAV)
+                &lt_kp MAC_NAV LG(LBKT)     // 3: Side (Tap: Back Cmd+[ / Hold: MAC_NAV)
                 &ht_ex LGUI BSPC            // 4: EX (Tap: BS / Hold: Cmd)
             >;
             sensor-bindings = <&ec_ms SCRL_UP SCRL_DOWN>;
@@ -197,7 +197,7 @@
         // Layer 4: Mac Navigation (Side Hold, JIS layout)
         mac_nav_layer {
             bindings = <
-                &kp LG(BSLH)                // 0: Side + LCLK: Forward (Cmd+] on JIS)
+                &kp LG(RBKT)                // 0: Side + LCLK: Forward (Cmd+])
                 &lt_kp SYS_SCROLL LG(V)     // 1: Side + RCLK (Tap: Paste Cmd+V / Hold: SYS_SCROLL)
                 &kp LC(UP)                  // 2: Side + MCLK: Mission Control (Ctrl + Up)
                 &trans                      // 3: Side (Held)

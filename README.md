@@ -87,7 +87,7 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 | **Wheel** | Vertical Scroll | Vertical Scroll | Horizontal Scroll | Horizontal Scroll | Vertical Scroll |
 | **Sensor** | Cursor | Cursor | Cursor | Cursor | Omnidirectional Drag Scroll |
 
-> **Note (Mac JIS)**: Back/Forward uses `LG(RBKT)` (`Cmd + [`) and `LG(BSLH)` (`Cmd + ]`) for JIS macOS layouts so Safari and Finder navigation works natively. For US macOS layouts, change these to `LG(LBKT)` and `LG(RBKT)`.
+> **Note (macOS Back/Forward)**: Uses `LG(LBKT)` (`Cmd + [`) and `LG(RBKT)` (`Cmd + ]`) so Safari and Finder navigation works natively when macOS recognizes the mouse as a standard ANSI HID device.
 
 ---
 
