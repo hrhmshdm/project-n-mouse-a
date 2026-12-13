@@ -1,0 +1,4 @@
+build:
+  cmake: config
+  settings:
+    dts_root: config

@@ -1,6 +1,93 @@
 # Project N-Mouse(a) (ZMK Firmware)
 
-Compact DIY wireless mouse firmware powered by **ZMK Firmware (v0.4)** and Zephyr RTOS, built around **Seeed Studio XIAO nRF52840 (BLE)** and **PixArt PMW3610** optical sensor.
+[🇯🇵 日本語版 README はこちら (README_ja.md)](README_ja.md)
+
+Ultra-compact square DIY wireless mouse firmware powered by **ZMK Firmware (v0.4)** and Zephyr RTOS (4.1).  
+**Project N-Mouse(a)** is the V2 successor to [Project N-Mouse](https://github.com/hrhmshdm/project-n-mouse), redesigned around a single asymmetric 2-layer PCB, a **PixArt PMW3610** low-power optical sensor, an index-finger **EX** button, and per-profile persistent Windows/Mac OS keymap switching.
+
+---
+
+## ✨ Design Highlights (V2 Evolution)
+
+- **Compact 55 × 55 mm Square Form Factor**: Keeps the transparent Nothing Ear-inspired square silhouette (55 × 55 mm measured outer dimensions).
+- **Single Asymmetric 2-Layer PCB (51 × 51 mm)**: Consolidates MCU, sensor, switches, encoder, and power circuitry onto one custom PCB (JLCPCB).
+- **Left-Side USB-C Port**: Seeed Studio XIAO nRF52840 rotated 90° so USB-C exits the left side—supporting charging and wired operation with a right-angle L-shaped cable.
+- **Centered Sensor & Balanced Weight**: PixArt PMW3610 + `LM18-LSI` lens positioned at `(0, 0)`, scroll wheel offset to the right, and a 061230 Li-Po battery placed at the rear.
+- **Index-Finger EX Button**: Removed the bottom physical Bluetooth switch (bottom now has only the power switch) and added a top `BTN_EX` next to left click for fingertip-grip productivity.
+- **Per-Profile Persistent OS Mode**: Remembers Windows or Mac mode per Bluetooth profile in internal flash (Zephyr Settings API), surviving power cycles and deep sleep.
+
+---
+
+## 🛠️ Hardware Specifications (BOM)
+
+- **MCU**: Seeed Studio XIAO nRF52840 (BLE)
+- **Optical Sensor**: PixArt PMW3610 + `LM18-LSI` lens (3-wire SPI)
+- **Power Regulation**: `TLV74318PDBVR` 1.8V LDO + 061230 Li-Po battery + slide power switch
+- **Switches**: Kailh Silent Micro Switches (5 buttons: Left, Right, Middle, Side, EX; `6×6×4.3 mm` Yellow dot on Middle)
+- **Encoder**: TTC Gold mechanical rotary encoder (12 pulses / 24 detents) with external 100kΩ pull-up resistors
+- **Enclosure (Prototype)**: JLC3DP 8001 Resin shell (`Clear Dyeing (Black)` + `Oil Spraying`) + `MJF PA12-HP` Nylon bearing block
+
+See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
+
+---
+
+## 📌 Pin Assignment (XIAO nRF52840)
+
+| Pin | Signal | Description |
+| :--- | :--- | :--- |
+| `D0` | `BTN_SIDE` | SW4: Side button |
+| `D1` / `D2` | `ENC_A` / `ENC_B` | Rotary encoder (external 100kΩ pull-up) |
+| `D3` | `MOTION` | PMW3610 motion interrupt |
+| `D4` / `D5` / `D6` | `nCS` / `SCLK` / `SDIO` | PMW3610 3-wire SPI (`spi2`; `i2c0` & `uart0` disabled) |
+| `D7` | `BTN_MIDDLE` | SW3: Middle click |
+| `D8` | `BTN_RIGHT` | SW2: Right click |
+| `D9` | `BTN_LEFT` | SW1: Left click |
+| `D10` | `BTN_EX` | SW5: EX button |
+
+---
+
+## ⚙️ Firmware Architecture (ZMK v0.4)
+
+- **Build Target**: `xiao_ble//zmk`
+- **External Modules (`config/west.yml`)**:
+  - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610 sensor driver (CPI `1000`, 12ms report interval, `invert-x` / `invert-y`)
+  - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — Direct 1-detent-per-report encoder scroll (`&ec_ms`)
+  - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — Battery and BLE status LED indicator
+- **Power & Cross-OS Stability**:
+  - Internal DC/DC converter enabled via Devicetree (`&reg1` in `xiao_ble.overlay`)
+  - BLE TX power `-4 dBm`, peripheral latency `16`, PHY 2M, idle timeout `10 s`, deep sleep `10 min`
+  - Smooth scrolling disabled (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` off) for consistent 1-notch stepping across Windows and macOS
+- **Custom Module (`config/src/behavior_os_mode.c`)**:
+  - Stores Windows/Mac preference per BLE profile in internal flash (`nmouse/os_modes`)
+  - Defaults: **Profile 0 = Windows**, **Profile 1 = Mac**
+  - Automatically restores the matching OS base layer on boot, deep sleep wake, and `BT_SEL` profile switching
+
+---
+
+## 🗺️ Keymap & Combos (Windows / Mac JIS)
+
+### Combos (50 ms window)
+
+| Mode | Action | Function |
+| :--- | :--- | :--- |
+| **Base (Windows)** | Left + Right | Copy (`Ctrl + C`) |
+| **Base (Mac)** | Left + Right | Copy (`Cmd + C`) |
+| **Nav (Side Hold, Windows)** | Left + Right | Snipping Tool (`Win + Shift + S`) |
+| **Nav (Side Hold, Mac)** | Left + Right | Screenshot Selection (`Cmd + Shift + 4`) |
+
+### Layers
+
+| Input | Windows Base (L1) | Mac Base / JIS (L2) | Windows Nav (L3: Side Hold) | Mac Nav / JIS (L4: Side Hold) | System & Drag Scroll (L5: Side + Right Hold) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Left (`SW1`)** | Left Click | Left Click | Forward (`MB5`) | Forward (`Cmd + ]`) | `BT_SEL 0` (Default: Win) |
+| **Right (`SW2`)** | Right Click | Right Click | Tap: Paste (`Ctrl+V`) / Hold: L5 | Tap: Paste (`Cmd+V`) / Hold: L5 | *(Held)* |
+| **Middle (`SW3`)** | Middle Click | Middle Click | Task View (`Win + Tab`) | Mission Control (`Ctrl + ↑`) | `BT_SEL 1` (Default: Mac) |
+| **Side (`SW4`)** | Tap: Back (`MB4`) / Hold: L3 | Tap: Back (`Cmd + [`) / Hold: L4 | *(Held)* | *(Held)* | *(Held)* |
+| **EX (`SW5`)** | Tap: `BS` / Hold: `Ctrl` | Tap: `BS` / Hold: `Cmd` | `Delete` | `Forward Delete` | Tap: **Toggle Win/Mac (Save)** / Hold 2s: **Bootloader** |
+| **Wheel** | Vertical Scroll | Vertical Scroll | Horizontal Scroll | Horizontal Scroll | Vertical Scroll |
+| **Sensor** | Cursor | Cursor | Cursor | Cursor | Omnidirectional Drag Scroll |
+
+> **Note (Mac JIS)**: Back/Forward uses `LG(RBKT)` (`Cmd + [`) and `LG(BSLH)` (`Cmd + ]`) for JIS macOS layouts so Safari and Finder navigation works natively. For US macOS layouts, change these to `LG(LBKT)` and `LG(RBKT)`.
 
 ---
 
