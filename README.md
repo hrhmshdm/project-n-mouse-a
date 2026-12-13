@@ -9,6 +9,8 @@ Ultra-compact square DIY wireless mouse firmware powered by **ZMK Firmware (v0.4
 
 ## ✨ Design Highlights (V2 Evolution)
 
+<img width="2755" height="2066" alt="IMG_5955" src="https://github.com/user-attachments/assets/01d458a0-a6f7-4b15-bf36-d3631db9d92a" />
+
 - **Compact 55 × 55 mm Square Form Factor**: Keeps the transparent Nothing Ear-inspired square silhouette (55 × 55 mm measured outer dimensions).
 - **Single Asymmetric 2-Layer PCB (51 × 51 mm)**: Consolidates MCU, sensor, switches, encoder, and power circuitry onto one custom PCB (JLCPCB).
 - **Left-Side USB-C Port**: Seeed Studio XIAO nRF52840 rotated 90° so USB-C exits the left side—supporting charging and wired operation with a right-angle L-shaped cable.
