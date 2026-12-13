@@ -9,6 +9,8 @@
 
 ## ✨ 設計の特徴（V1からの進化点）
 
+<img width="2755" height="2066" alt="IMG_5955" src="https://github.com/user-attachments/assets/01d458a0-a6f7-4b15-bf36-d3631db9d92a" />
+
 - **55 × 55 mm 超小型スクエア筐体**: Nothing Earケースに着想を得た透明スクエア形状を継承（実測外寸 55 × 55 mm）。
 - **非対称1枚・2層カスタムPCB（51 × 51 mm）**: MCU・センサー・スイッチ・エンコーダ・電源回路を1枚の基板（JLCPCB製造）に集約。
 - **左側面USB-Cポート**: Seeed Studio XIAO nRF52840 を90°回転配置し、左側面からUSB-Cポートを出すことでL字ケーブルによる充電・有線利用に対応。
