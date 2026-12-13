@@ -81,9 +81,9 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 
 | Input | Windows Base (L1) | Mac Base / JIS (L2) | Windows Nav (L3: Side Hold) | Mac Nav / JIS (L4: Side Hold) | System & Drag Scroll (L5: Side + Right Hold) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Left (`SW1`)** | Left Click | Left Click | Forward (`MB5`) | Forward (`Cmd + ]`) | `BT_SEL 0` (Default: Win) |
+| **Left (`SW1`)** | Left Click | Left Click | Forward (`MB5`) | Forward (`Cmd + ]`) | Tap: `BT_SEL 0` (Win) / Hold 3s: Clear P0 |
 | **Right (`SW2`)** | Right Click | Right Click | Tap: Paste (`Ctrl+V`) / Hold: L5 | Tap: Paste (`Cmd+V`) / Hold: L5 | *(Held)* |
-| **Middle (`SW3`)** | Middle Click | Middle Click | Task View (`Win + Tab`) | Mission Control (`Ctrl + ↑`) | `BT_SEL 1` (Default: Mac) |
+| **Middle (`SW3`)** | Middle Click | Middle Click | Task View (`Win + Tab`) | Mission Control (`Ctrl + ↑`) | Tap: `BT_SEL 1` (Mac) / Hold 3s: Clear P1 |
 | **Side (`SW4`)** | Tap: Back (`MB4`) / Hold: L3 | Tap: Back (`Cmd + [`) / Hold: L4 | *(Held)* | *(Held)* | *(Held)* |
 | **EX (`SW5`)** | Tap: `BS` / Hold: `Ctrl` | Tap: `BS` / Hold: `Cmd` | `Delete` | `Forward Delete` | Tap: **Toggle Win/Mac (Save)** / Hold 2s: **Bootloader** |
 | **Wheel** | Vertical Scroll | Vertical Scroll | Horizontal Scroll | Horizontal Scroll | Vertical Scroll |

@@ -84,6 +84,36 @@
             #binding-cells = <0>;
             bindings = <&bootloader>;
         };
+
+        // Select BT Profile 0
+        bt_sel_0_m: bt_sel_0_macro {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 0>;
+        };
+
+        // Select BT Profile 1
+        bt_sel_1_m: bt_sel_1_macro {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 1>;
+        };
+
+        // Select Profile 0 then Clear its bond
+        bt_clr_0_m: bt_clr_0_macro {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <100>;
+            bindings = <&bt BT_SEL 0>, <&bt BT_CLR>;
+        };
+
+        // Select Profile 1 then Clear its bond
+        bt_clr_1_m: bt_clr_1_macro {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <100>;
+            bindings = <&bt BT_SEL 1>, <&bt BT_CLR>;
+        };
     };
 
     // ==========================================================
@@ -131,6 +161,24 @@
             flavor = "hold-preferred";
             tapping-term-ms = <2000>;
             bindings = <&bootloader_m>, <&os_mode>;
+        };
+
+        // SYS_SCROLL SW1 (LCLK): Tap to select Profile 0, Hold (3s) to clear Profile 0
+        bt0_ht: bt0_hold_tap {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "hold-preferred";
+            tapping-term-ms = <3000>;
+            bindings = <&bt_clr_0_m>, <&bt_sel_0_m>;
+        };
+
+        // SYS_SCROLL SW3 (MCLK): Tap to select Profile 1, Hold (3s) to clear Profile 1
+        bt1_ht: bt1_hold_tap {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "hold-preferred";
+            tapping-term-ms = <3000>;
+            bindings = <&bt_clr_1_m>, <&bt_sel_1_m>;
         };
 
         // Direct 1-pulse to 1-report integer wheel scroll behavior (elekit-official/zmk_encoder)
@@ -209,9 +257,9 @@
         // Layer 5: Common System & Drag Scroll (Side + Right Hold)
         sys_scroll_layer {
             bindings = <
-                &bt BT_SEL 0                // 0: Select Profile 0 (Default: Windows)
+                &bt0_ht 0 0                 // 0: Tap: Select Profile 0 (Win) / Hold 3s: Clear Profile 0
                 &trans                      // 1: Right (Held)
-                &bt BT_SEL 1                // 2: Select Profile 1 (Default: Mac)
+                &bt1_ht 0 0                 // 2: Tap: Select Profile 1 (Mac) / Hold 3s: Clear Profile 1
                 &trans                      // 3: Side (Held)
                 &ex_sys_ht 0 0              // 4: EX (Tap: Win/Mac Toggle & Save / Hold 2s: Bootloader)
             >;
