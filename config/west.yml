@@ -6,8 +6,6 @@ manifest:
       url-base: https://github.com/badjeff
     - name: caksoylar
       url-base: https://github.com/caksoylar
-    - name: elekit-official
-      url-base: https://github.com/elekit-official
     - name: kot149
       url-base: https://github.com/kot149
   projects:
@@ -21,10 +19,6 @@ manifest:
     - name: zmk-rgbled-widget
       remote: caksoylar
       revision: main
-    - name: zmk_encoder
-      remote: elekit-official
-      revision: main
-      path: modules/zmk_encoder
     - name: zmk-scroll-snap
       remote: kot149
       revision: v1

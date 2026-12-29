@@ -182,10 +182,23 @@
             bindings = <&bt_clr_1_m>, <&bt_sel_1_m>;
         };
 
-        // Direct 1-pulse to 1-report integer wheel scroll behavior (elekit-official/zmk_encoder)
+        // Custom one-shot encoder scroll with reverse-glitch filter (all layers except L1)
         ec_ms: encoder_mouse_scroll {
-            compatible = "zmk,behavior-encoder-mouse-scroll";
+            compatible = "zmk,behavior-nmouse-scroll";
             #sensor-binding-cells = <2>;
+            reverse-filter-ms = <40>;
+        };
+
+        // Windows L1 encoder scroll: reverse-glitch filter + velocity acceleration
+        ec_ms_acc: encoder_mouse_scroll_accel {
+            compatible = "zmk,behavior-nmouse-scroll";
+            #sensor-binding-cells = <2>;
+            reverse-filter-ms = <40>;
+            accel-enabled;
+            accel-mid-ms = <65>;
+            accel-fast-ms = <30>;
+            accel-mid-mult = <2>;
+            accel-fast-mult = <4>;
         };
     };
 
@@ -216,7 +229,7 @@
                 &lt_mkp WIN_NAV MB4     // 3: Side (Tap: Back MB4 / Hold: WIN_NAV)
                 &ht_ex LCTRL BSPC       // 4: EX (Tap: BS / Hold: Ctrl)
             >;
-            sensor-bindings = <&ec_ms SCRL_UP SCRL_DOWN>;
+            sensor-bindings = <&ec_ms_acc SCRL_UP SCRL_DOWN>;
         };
 
         // Layer 2: Mac Base (JIS layout, active when current BT profile is Mac)
