@@ -48,9 +48,13 @@
 
         drag_scroll_fast {
             layers = <5>;
-            input-processors = <&zip_xy_scaler 1 1>, <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT | INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>;
+            input-processors = <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
         };
     };
+};
+
+&zip_scroll_scaler {
+    track-remainders;
 };
 
 /* Enable internal DC/DC converter (ZMK v0.4 / Zephyr 4.1) */
