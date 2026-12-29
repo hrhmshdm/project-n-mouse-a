@@ -53,12 +53,14 @@
 - **ビルドターゲット**: `xiao_ble//zmk`
 - **外部モジュール（`config/west.yml`）**:
   - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610センサー（CPI `1000`、12msレポート間隔、`invert-x` / `invert-y`、`force-awake`）
-  - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — 1ノッチ＝1ダイレクト送信の低遅延スクロール（`&ec_ms`）
+  - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — 1ノッチ＝1ダイレクト送信の低遅延スクロール（`&ec_ms`、EC11専用スレッド動作）
+  - [`kot149/zmk-scroll-snap`](https://github.com/kot149/zmk-scroll-snap) — ドラッグスクロールのX/Y軸ロック（`&zip_scroll_snap`、`1/4`倍 `&zip_scroll_scaler`＋`track-remainders` 併用）
   - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — バッテリー・BLE状態LED表示
 - **省電力＆クロスOS安定化**:
   - 内蔵DC/DCコンバータ有効化（`xiao_ble.overlay` の `&reg1` で設定）
-  - BLE送信出力 `-4 dBm`、ペリフェラルレイテンシ `16`、PHY 2M、アイドル `10秒`、ディープスリープ `10分`
-  - スムーススクロール無効化（`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` オフ）により、Windows・Mac双方で1ノッチ単位の安定したスクロールを実現
+  - BLE送信出力 `-4 dBm`、ペリフェラルレイテンシ `30`、PHY 2M、アイドル `10秒`、ディープスリープ `10分`
+  - 非対称デバウンス（押下 `1 ms` / 離上 `5 ms`）によるクリック応答短縮
+  - スムーススクロール無効化（`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` オフ）により、Windows・Mac双方で1ノッチ単位の安定したスクロールを実現（Macレイヤーではホイール・ドラッグスクロールともWindowsに対して上下左右反転）
 - **カスタムモジュール（`config/src/behavior_os_mode.c`）**:
   - BTプロファイルごとの Windows / Mac 設定を内蔵フラッシュ（`nmouse/os_modes`）へ保存
   - 初期値：**Profile 0 = Windows**、**Profile 1 = Mac**
@@ -79,15 +81,15 @@
 
 ### 各レイヤー割り当て
 
-| 入力 | Windows通常 (L1) | Mac通常・JIS (L2) | Windowsサブ (L3：サイド長押し) | Macサブ・JIS (L4：サイド長押し) | 共通システム (L5：サイド＋右長押し) |
+| 入力 | Windows通常 (L1) | Mac通常・JIS (L2) | Windowsサブ (L3：サイド長押し) | Macサブ・JIS (L4：サイド長押し) | システム＆ドラッグスクロール (L5 Win / L6 Mac：サイド＋右長押し) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **左 (`SW1`)** | 左クリック | 左クリック | 進む（`MB5`） | 進む（`Cmd + ]`） | 短押し：`BT_SEL 0`（初期：Win） / 3秒長押し：P0解除 |
-| **右 (`SW2`)** | 右クリック | 右クリック | 短押し：ペースト (`Ctrl+V`) / 長押し：L5 | 短押し：ペースト (`Cmd+V`) / 長押し：L5 | *（ホールド中）* |
+| **右 (`SW2`)** | 右クリック | 右クリック | 短押し：ペースト (`Ctrl+V`) / 長押し：L5 | 短押し：ペースト (`Cmd+V`) / 長押し：L6 | *（ホールド中）* |
 | **中 (`SW3`)** | 中クリック | 中クリック | タスクビュー（`Win + Tab`） | Mission Control（`Ctrl + ↑`） | 短押し：`BT_SEL 1`（初期：Mac） / 3秒長押し：P1解除 |
 | **サイド (`SW4`)** | 短押し：戻る (`MB4`) / 長押し：L3 | 短押し：戻る (`Cmd + [`) / 長押し：L4 | *（ホールド中）* | *（ホールド中）* | *（ホールド中）* |
 | **EX (`SW5`)** | 短押し：`BS` / 長押し：`Ctrl` | 短押し：`BS` / 長押し：`Cmd` | `Delete` | `Delete`（前方削除） | 短押し：**Win/Mac切替（記憶）** / 2秒長押し：**ブートローダー** |
-| **ホイール** | 縦スクロール | 縦スクロール | 横スクロール | 横スクロール | 縦スクロール |
-| **センサー移動** | カーソル移動 | カーソル移動 | カーソル移動 | カーソル移動 | 全方向ドラッグスクロール |
+| **ホイール** | 縦スクロール | 縦スクロール（反転） | 横スクロール | 横スクロール（反転） | 縦スクロール（L6は反転） |
+| **センサー移動** | カーソル移動 | カーソル移動 | カーソル移動 | カーソル移動 | ドラッグスクロール（`1/4`倍・X/Y軸ロック・L6は反転） |
 
 > **補足（macOS 戻る・進む）**: macOSが外付けHIDデバイスを標準（ANSI）配列として認識する前提で `LG(LBKT)`（`Cmd + [`）と `LG(RBKT)`（`Cmd + ]`）を割り当てており、SafariやFinderでもそのまま動作します。
 

@@ -53,12 +53,14 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 - **Build Target**: `xiao_ble//zmk`
 - **External Modules (`config/west.yml`)**:
   - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610 sensor driver (CPI `1000`, 12ms report interval, `invert-x` / `invert-y`, `force-awake`)
-  - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — Direct 1-detent-per-report encoder scroll (`&ec_ms`)
+  - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — Direct 1-detent-per-report encoder scroll (`&ec_ms`) on dedicated EC11 thread
+  - [`kot149/zmk-scroll-snap`](https://github.com/kot149/zmk-scroll-snap) — X/Y axis snapping for drag scroll (`&zip_scroll_snap`, paired with `1/4` `&zip_scroll_scaler` + `track-remainders`)
   - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — Battery and BLE status LED indicator
 - **Power & Cross-OS Stability**:
   - Internal DC/DC converter enabled via Devicetree (`&reg1` in `xiao_ble.overlay`)
-  - BLE TX power `-4 dBm`, peripheral latency `16`, PHY 2M, idle timeout `10 s`, deep sleep `10 min`
-  - Smooth scrolling disabled (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` off) for consistent 1-notch stepping across Windows and macOS
+  - BLE TX power `-4 dBm`, peripheral latency `30`, PHY 2M, idle timeout `10 s`, deep sleep `10 min`
+  - Asymmetric button debounce (`1 ms` press / `5 ms` release) for lower click latency
+  - Smooth scrolling disabled (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` off) for consistent 1-notch stepping across Windows and macOS; Mac layers invert both wheel and drag scroll directions relative to Windows
 - **Custom Module (`config/src/behavior_os_mode.c`)**:
   - Stores Windows/Mac preference per BLE profile in internal flash (`nmouse/os_modes`)
   - Defaults: **Profile 0 = Windows**, **Profile 1 = Mac**
@@ -79,15 +81,15 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 
 ### Layers
 
-| Input | Windows Base (L1) | Mac Base / JIS (L2) | Windows Nav (L3: Side Hold) | Mac Nav / JIS (L4: Side Hold) | System & Drag Scroll (L5: Side + Right Hold) |
+| Input | Windows Base (L1) | Mac Base / JIS (L2) | Windows Nav (L3: Side Hold) | Mac Nav / JIS (L4: Side Hold) | System & Drag Scroll (L5 Win / L6 Mac: Side + Right Hold) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Left (`SW1`)** | Left Click | Left Click | Forward (`MB5`) | Forward (`Cmd + ]`) | Tap: `BT_SEL 0` (Win) / Hold 3s: Clear P0 |
-| **Right (`SW2`)** | Right Click | Right Click | Tap: Paste (`Ctrl+V`) / Hold: L5 | Tap: Paste (`Cmd+V`) / Hold: L5 | *(Held)* |
+| **Right (`SW2`)** | Right Click | Right Click | Tap: Paste (`Ctrl+V`) / Hold: L5 | Tap: Paste (`Cmd+V`) / Hold: L6 | *(Held)* |
 | **Middle (`SW3`)** | Middle Click | Middle Click | Task View (`Win + Tab`) | Mission Control (`Ctrl + ↑`) | Tap: `BT_SEL 1` (Mac) / Hold 3s: Clear P1 |
 | **Side (`SW4`)** | Tap: Back (`MB4`) / Hold: L3 | Tap: Back (`Cmd + [`) / Hold: L4 | *(Held)* | *(Held)* | *(Held)* |
 | **EX (`SW5`)** | Tap: `BS` / Hold: `Ctrl` | Tap: `BS` / Hold: `Cmd` | `Delete` | `Forward Delete` | Tap: **Toggle Win/Mac (Save)** / Hold 2s: **Bootloader** |
-| **Wheel** | Vertical Scroll | Vertical Scroll | Horizontal Scroll | Horizontal Scroll | Vertical Scroll |
-| **Sensor** | Cursor | Cursor | Cursor | Cursor | Omnidirectional Drag Scroll |
+| **Wheel** | Vertical Scroll | Vertical Scroll (Inverted) | Horizontal Scroll | Horizontal Scroll (Inverted) | Vertical Scroll (L6 Inverted) |
+| **Sensor** | Cursor | Cursor | Cursor | Cursor | Drag Scroll (`1/4`x, X/Y Snap; L6 Inverted) |
 
 > **Note (macOS Back/Forward)**: Uses `LG(LBKT)` (`Cmd + [`) and `LG(RBKT)` (`Cmd + ]`) so Safari and Finder navigation works natively when macOS recognizes the mouse as a standard ANSI HID device.
 
