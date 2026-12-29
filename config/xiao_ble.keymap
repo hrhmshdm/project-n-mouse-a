@@ -8,7 +8,8 @@
 #define MAC_BASE   2
 #define WIN_NAV    3
 #define MAC_NAV    4
-#define SYS_SCROLL 5
+#define WIN_SCROLL 5
+#define MAC_SCROLL 6
 
 / {
     // ==========================================================
@@ -227,14 +228,14 @@
                 &lt_kp MAC_NAV LG(LBKT)     // 3: Side (Tap: Back Cmd+[ / Hold: MAC_NAV)
                 &ht_ex LGUI BSPC            // 4: EX (Tap: BS / Hold: Cmd)
             >;
-            sensor-bindings = <&ec_ms SCRL_UP SCRL_DOWN>;
+            sensor-bindings = <&ec_ms SCRL_DOWN SCRL_UP>;
         };
 
         // Layer 3: Windows Navigation (Side Hold)
         win_nav_layer {
             bindings = <
                 &mkp MB5                    // 0: Side + LCLK: Forward (MB5)
-                &lt_kp SYS_SCROLL LC(V)     // 1: Side + RCLK (Tap: Paste Ctrl+V / Hold: SYS_SCROLL)
+                &lt_kp WIN_SCROLL LC(V)     // 1: Side + RCLK (Tap: Paste Ctrl+V / Hold: WIN_SCROLL)
                 &kp LG(TAB)                 // 2: Side + MCLK: Task View (Win + Tab)
                 &trans                      // 3: Side (Held)
                 &kp DEL                     // 4: Side + EX: Delete
@@ -246,16 +247,16 @@
         mac_nav_layer {
             bindings = <
                 &kp LG(RBKT)                // 0: Side + LCLK: Forward (Cmd+])
-                &lt_kp SYS_SCROLL LG(V)     // 1: Side + RCLK (Tap: Paste Cmd+V / Hold: SYS_SCROLL)
+                &lt_kp MAC_SCROLL LG(V)     // 1: Side + RCLK (Tap: Paste Cmd+V / Hold: MAC_SCROLL)
                 &kp LC(UP)                  // 2: Side + MCLK: Mission Control (Ctrl + Up)
                 &trans                      // 3: Side (Held)
                 &kp DEL                     // 4: Side + EX: Forward Delete
             >;
-            sensor-bindings = <&ec_ms SCRL_LEFT SCRL_RIGHT>;
+            sensor-bindings = <&ec_ms SCRL_RIGHT SCRL_LEFT>;
         };
 
-        // Layer 5: Common System & Drag Scroll (Side + Right Hold)
-        sys_scroll_layer {
+        // Layer 5: Windows System & Drag Scroll (Side + Right Hold)
+        win_scroll_layer {
             bindings = <
                 &bt0_ht 0 0                 // 0: Tap: Select Profile 0 (Win) / Hold 3s: Clear Profile 0
                 &trans                      // 1: Right (Held)
@@ -264,6 +265,18 @@
                 &ex_sys_ht 0 0              // 4: EX (Tap: Win/Mac Toggle & Save / Hold 2s: Bootloader)
             >;
             sensor-bindings = <&ec_ms SCRL_UP SCRL_DOWN>;
+        };
+
+        // Layer 6: Mac System & Drag Scroll (Side + Right Hold)
+        mac_scroll_layer {
+            bindings = <
+                &bt0_ht 0 0                 // 0: Tap: Select Profile 0 (Win) / Hold 3s: Clear Profile 0
+                &trans                      // 1: Right (Held)
+                &bt1_ht 0 0                 // 2: Tap: Select Profile 1 (Mac) / Hold 3s: Clear Profile 1
+                &trans                      // 3: Side (Held)
+                &ex_sys_ht 0 0              // 4: EX (Tap: Win/Mac Toggle & Save / Hold 2s: Bootloader)
+            >;
+            sensor-bindings = <&ec_ms SCRL_DOWN SCRL_UP>;
         };
     };
 };
