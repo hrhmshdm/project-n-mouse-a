@@ -52,7 +52,7 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 
 - **Build Target**: `xiao_ble//zmk`
 - **External Modules (`config/west.yml`)**:
-  - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610 sensor driver (CPI `1000`, 12ms report interval, `invert-x` / `invert-y`)
+  - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610 sensor driver (CPI `1000`, 12ms report interval, `invert-x` / `invert-y`, `force-awake`)
   - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — Direct 1-detent-per-report encoder scroll (`&ec_ms`)
   - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — Battery and BLE status LED indicator
 - **Power & Cross-OS Stability**:

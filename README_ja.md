@@ -52,7 +52,7 @@
 
 - **ビルドターゲット**: `xiao_ble//zmk`
 - **外部モジュール（`config/west.yml`）**:
-  - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610センサー（CPI `1000`、12msレポート間隔、`invert-x` / `invert-y`）
+  - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610センサー（CPI `1000`、12msレポート間隔、`invert-x` / `invert-y`、`force-awake`）
   - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — 1ノッチ＝1ダイレクト送信の低遅延スクロール（`&ec_ms`）
   - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — バッテリー・BLE状態LED表示
 - **省電力＆クロスOS安定化**:
