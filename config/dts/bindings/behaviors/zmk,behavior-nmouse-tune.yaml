@@ -1,0 +1,16 @@
+description: Adjust or reset N-Mouse runtime sensor rotation and pointer speed (persisted in flash)
+
+compatible: "zmk,behavior-nmouse-tune"
+
+include: zero_param.yaml
+
+properties:
+  action:
+    type: int
+    required: true
+    description: |
+      0 = rotate -2 deg
+      1 = rotate +2 deg
+      2 = speed down
+      3 = speed up
+      4 = reset to 0 deg / 1.0x

@@ -1,4 +1,5 @@
 #include <dt-bindings/zmk/matrix_transform.h>
+#include <physical_layouts.dtsi>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
 #include <scroll-snap.dtsi>
@@ -13,7 +14,28 @@
     };
 
     chosen {
-        zmk,kscan = &kscan0;
+        zmk,physical-layout = &default_layout;
+    };
+
+    default_transform: keymap_transform_0 {
+        compatible = "zmk,matrix-transform";
+        columns = <5>;
+        rows = <1>;
+        map = <RC(0,0) RC(0,1) RC(0,2) RC(0,3) RC(0,4)>;
+    };
+
+    default_layout: default_layout {
+        compatible = "zmk,physical-layout";
+        display-name = "N-Mouse(a)";
+        kscan = <&kscan0>;
+        transform = <&default_transform>;
+        keys
+            = <&key_physical_attrs 125 150 100   0 0 0 0> // 0: SW1 Left Click
+            , <&key_physical_attrs 125 150 300   0 0 0 0> // 1: SW2 Right Click
+            , <&key_physical_attrs  75 100 225  25 0 0 0> // 2: SW3 Middle Click
+            , <&key_physical_attrs 100 150   0 150 0 0 0> // 3: SW4 Side Button
+            , <&key_physical_attrs 100 125   0   0 0 0 0> // 4: SW5 EX Button
+            ;
     };
 
     kscan0: kscan {
@@ -42,18 +64,24 @@
         triggers-per-rotation = <24>;
     };
 
+    zip_nmouse_tuning: zip_nmouse_tuning {
+        compatible = "zmk,input-processor-nmouse-tuning";
+        #input-processor-cells = <1>;
+    };
+
     pmw3610_listener {
         compatible = "zmk,input-listener";
         device = <&pd0>;
+        input-processors = <&zip_nmouse_tuning 1>;
 
         drag_scroll_win {
             layers = <5>;
-            input-processors = <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
+            input-processors = <&zip_nmouse_tuning 0>, <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
         };
 
         drag_scroll_mac {
             layers = <6>;
-            input-processors = <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
+            input-processors = <&zip_nmouse_tuning 0>, <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
         };
     };
 };

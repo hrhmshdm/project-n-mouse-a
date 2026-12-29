@@ -124,7 +124,44 @@
         // Per-profile Windows / Mac OS layer toggle (persisted in flash)
         os_mode: behavior_os_mode {
             compatible = "zmk,behavior-os-mode";
+            display-name = "OS Toggle";
             #binding-cells = <0>;
+        };
+
+        // Runtime sensor rotation & pointer speed tuning (assignable via ZMK Studio)
+        nm_rot_ccw: behavior_nmouse_rot_ccw {
+            compatible = "zmk,behavior-nmouse-tune";
+            display-name = "Rot -2deg";
+            #binding-cells = <0>;
+            action = <0>;
+        };
+
+        nm_rot_cw: behavior_nmouse_rot_cw {
+            compatible = "zmk,behavior-nmouse-tune";
+            display-name = "Rot +2deg";
+            #binding-cells = <0>;
+            action = <1>;
+        };
+
+        nm_spd_dn: behavior_nmouse_spd_dn {
+            compatible = "zmk,behavior-nmouse-tune";
+            display-name = "Speed -";
+            #binding-cells = <0>;
+            action = <2>;
+        };
+
+        nm_spd_up: behavior_nmouse_spd_up {
+            compatible = "zmk,behavior-nmouse-tune";
+            display-name = "Speed +";
+            #binding-cells = <0>;
+            action = <3>;
+        };
+
+        nm_reset: behavior_nmouse_tune_reset {
+            compatible = "zmk,behavior-nmouse-tune";
+            display-name = "Tune Reset";
+            #binding-cells = <0>;
+            action = <4>;
         };
 
         // SW4 (Side, Windows): Tap for Back (MB4), Hold for WIN_NAV
@@ -210,6 +247,7 @@
 
         // Layer 0: Common Base (fallback before OS layer activates)
         base_layer {
+            display-name = "Base";
             bindings = <
                 &mkp LCLK               // 0: Left Click
                 &mkp RCLK               // 1: Right Click
@@ -222,6 +260,7 @@
 
         // Layer 1: Windows Base (active when current BT profile is Windows)
         win_base_layer {
+            display-name = "Win Base";
             bindings = <
                 &mkp LCLK               // 0: Left Click
                 &mkp RCLK               // 1: Right Click
@@ -234,6 +273,7 @@
 
         // Layer 2: Mac Base (JIS layout, active when current BT profile is Mac)
         mac_base_layer {
+            display-name = "Mac Base";
             bindings = <
                 &mkp LCLK                   // 0: Left Click
                 &mkp RCLK                   // 1: Right Click
@@ -246,6 +286,7 @@
 
         // Layer 3: Windows Navigation (Side Hold)
         win_nav_layer {
+            display-name = "Win Nav";
             bindings = <
                 &mkp MB5                    // 0: Side + LCLK: Forward (MB5)
                 &lt_kp WIN_SCROLL LC(V)     // 1: Side + RCLK (Tap: Paste Ctrl+V / Hold: WIN_SCROLL)
@@ -258,6 +299,7 @@
 
         // Layer 4: Mac Navigation (Side Hold, JIS layout)
         mac_nav_layer {
+            display-name = "Mac Nav";
             bindings = <
                 &kp LG(RBKT)                // 0: Side + LCLK: Forward (Cmd+])
                 &lt_kp MAC_SCROLL LG(V)     // 1: Side + RCLK (Tap: Paste Cmd+V / Hold: MAC_SCROLL)
@@ -270,6 +312,7 @@
 
         // Layer 5: Windows System & Drag Scroll (Side + Right Hold)
         win_scroll_layer {
+            display-name = "Win Scroll";
             bindings = <
                 &bt0_ht 0 0                 // 0: Tap: Select Profile 0 (Win) / Hold 3s: Clear Profile 0
                 &trans                      // 1: Right (Held)
@@ -282,6 +325,7 @@
 
         // Layer 6: Mac System & Drag Scroll (Side + Right Hold)
         mac_scroll_layer {
+            display-name = "Mac Scroll";
             bindings = <
                 &bt0_ht 0 0                 // 0: Tap: Select Profile 0 (Win) / Hold 3s: Clear Profile 0
                 &trans                      // 1: Right (Held)
