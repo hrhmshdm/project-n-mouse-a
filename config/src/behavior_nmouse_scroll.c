@@ -196,10 +196,10 @@ static int behavior_nmouse_scroll_process(struct zmk_behavior_binding *binding,
     int32_t out_v = CLAMP(v_dir * step * mult * abs_trig, -max_val, max_val);
 
     zmk_hid_mouse_scroll_set((int16_t)out_h, (int16_t)out_v);
-    zmk_endpoints_send_report(HID_USAGE_GD_MOUSE);
+    zmk_endpoint_send_mouse_report();
 
     zmk_hid_mouse_scroll_set(0, 0);
-    zmk_endpoints_send_report(HID_USAGE_GD_MOUSE);
+    zmk_endpoint_send_mouse_report();
 
     return ZMK_BEHAVIOR_OPAQUE;
 }
