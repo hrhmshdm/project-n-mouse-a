@@ -7,8 +7,8 @@
  *
  * Commands (newline-terminated):
  *   PING               -> PONG nmouse-a
- *   GET                -> OK {"rot":0,"speed":100,"accel":1,"mid":2,"fast":4,"rev":40,"drag":4}
- *   SET <key> <val>    -> OK {...}   (keys: rot, speed, accel, mid, fast, rev, drag)
+ *   GET                -> OK {"rot":0,"speed":100,"accel":0,"mid":2,"fast":4,"rev":40,"drag":4,"inertia":2}
+ *   SET <key> <val>    -> OK {...}   (keys: rot, speed, accel, mid, fast, rev, drag, inertia)
  *   RESET              -> OK {...}
  */
 
