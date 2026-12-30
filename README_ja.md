@@ -53,6 +53,7 @@
 - **ビルドターゲット**: `xiao_ble//zmk`（`snippet: studio-rpc-usb-uart`）
 - **外部モジュール（`config/west.yml`）**:
   - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610センサー（CPI `1000`、12msレポート間隔、`invert-x` / `invert-y`、`force-awake`）
+  - [`hrhmshdm/zmk-detent-encoder`](https://github.com/hrhmshdm/zmk-detent-encoder) — デテント同期クアドラチャ・エンコーダドライバ（`zmk,detent-encoder`、half-step 24デテント、待機時IRQ＋回転中2 kHzサンプリング）
   - [`kot149/zmk-scroll-snap`](https://github.com/kot149/zmk-scroll-snap) — ドラッグスクロールのX/Y軸ロック（`&zip_scroll_snap`）
   - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — バッテリー・BLE状態LED表示
 - **省電力＆クロスOS安定化**:
@@ -61,7 +62,6 @@
   - 非対称デバウンス（押下 `1 ms` / 離上 `5 ms`）によるクリック応答短縮
   - スムーススクロール無効化（`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` オフ）により、Windows・Mac双方で1ノッチ単位の安定したスクロールを実現（Macレイヤーではホイール・ドラッグスクロールともWindowsに対して上下左右反転）
 - **カスタムモジュール（`config/src/`）**:
-  - **`driver_nmouse_encoder.c` (`nmouse,detent-encoder`)**: デテント同期クアドラチャ・エンコーダドライバ（待機時はGPIO割り込み待ち、回転中のみ2 kHzサンプリング＋50ms静止で自動スリープ）により、空振り・途中戻り誤発火・2ピッチまとめ出しを解消
   - **`behavior_nmouse_scroll.c` (`zmk,behavior-nmouse-scroll`)**: ダイレクト1ノッチ整数スクロール＋全レイヤー単発逆飛び抑制＋Windows（`L1`）限定ホイール速度加速
   - **`behavior_os_mode.c` (`zmk,behavior-os-mode`)**: BTプロファイルごとの Windows / Mac 設定を内蔵フラッシュ（`nmouse/os_modes`）へ保存（初期値: Profile 0 = Windows / Profile 1 = Mac）し、起動・復帰・切替時に自動復元
   - **`input_processor_nmouse_tuning.c` & `nmouse_web_serial.c`**: センサー角度補正（`-30°〜+30°`）・カーソル感度（`50%〜200%`）・L1加速・逆飛び抑制・ドラッグスクロール速度（`1/1〜1/8`）を USB Web Serial 経由でリアルタイム変更＆フラッシュ保存（`nmouse_tune/cfg`）

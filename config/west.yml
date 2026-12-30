@@ -8,6 +8,8 @@ manifest:
       url-base: https://github.com/caksoylar
     - name: kot149
       url-base: https://github.com/kot149
+    - name: hrhmshdm
+      url-base: https://github.com/hrhmshdm
   projects:
     - name: zmk
       remote: zmkfirmware
@@ -22,5 +24,8 @@ manifest:
     - name: zmk-scroll-snap
       remote: kot149
       revision: v1
+    - name: zmk-detent-encoder
+      remote: hrhmshdm
+      revision: v1.0.0
   self:
     path: config

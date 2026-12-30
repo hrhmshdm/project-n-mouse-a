@@ -53,6 +53,7 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 - **Build Target**: `xiao_ble//zmk` (`snippet: studio-rpc-usb-uart`)
 - **External Modules (`config/west.yml`)**:
   - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610 sensor driver (CPI `1000`, 12ms report interval, `invert-x` / `invert-y`, `force-awake`)
+  - [`hrhmshdm/zmk-detent-encoder`](https://github.com/hrhmshdm/zmk-detent-encoder) — Detent-locked quadrature rotary encoder driver (`zmk,detent-encoder`, half-step 24 detents, IRQ wake + 2 kHz active sampling)
   - [`kot149/zmk-scroll-snap`](https://github.com/kot149/zmk-scroll-snap) — X/Y axis snapping for drag scroll (`&zip_scroll_snap`)
   - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — Battery and BLE status LED indicator
 - **Power & Cross-OS Stability**:
@@ -61,7 +62,6 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
   - Asymmetric button debounce (`1 ms` press / `5 ms` release) for lower click latency
   - Smooth scrolling disabled (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` off) for consistent 1-notch stepping across Windows and macOS; Mac layers invert both wheel and drag scroll directions relative to Windows
 - **Custom Modules (`config/src/`)**:
-  - **`driver_nmouse_encoder.c` (`nmouse,detent-encoder`)**: Detent-locked quadrature encoder driver (IRQ wake + 2 kHz active sampling + 50 ms idle sleep) eliminating missed detents, partial-notch triggers, and 2-pitch coalesced jumps
   - **`behavior_nmouse_scroll.c` (`zmk,behavior-nmouse-scroll`)**: Direct 1-detent integer wheel scroll with single-tick reverse-glitch suppression (all layers) and velocity acceleration (Windows `L1` only)
   - **`behavior_os_mode.c` (`zmk,behavior-os-mode`)**: Persists Windows/Mac preference per BLE profile in internal flash (`nmouse/os_modes`; defaults: Profile 0 = Windows, Profile 1 = Mac) and auto-restores on boot, wake, and `BT_SEL`
   - **`input_processor_nmouse_tuning.c` & `nmouse_web_serial.c`**: Runtime-adjustable sensor rotation (`-30°..+30°`), pointer speed (`50%..200%`), L1 wheel accel, reverse filter, and drag scroll divisor (`1/1..1/8`) persisted in flash (`nmouse_tune/cfg`) and controlled over USB Web Serial
