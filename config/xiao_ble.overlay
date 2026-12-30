@@ -76,18 +76,14 @@
 
         drag_scroll_win {
             layers = <5>;
-            input-processors = <&zip_nmouse_tuning 0>, <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
+            input-processors = <&zip_nmouse_tuning 0>, <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_nmouse_tuning 2>;
         };
 
         drag_scroll_mac {
             layers = <6>;
-            input-processors = <&zip_nmouse_tuning 0>, <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
+            input-processors = <&zip_nmouse_tuning 0>, <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_nmouse_tuning 2>;
         };
     };
-};
-
-&zip_scroll_scaler {
-    track-remainders;
 };
 
 /* Enable internal DC/DC converter (ZMK v0.4 / Zephyr 4.1) */

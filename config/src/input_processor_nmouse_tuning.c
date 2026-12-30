@@ -2,14 +2,21 @@
  * Copyright (c) 2026 hrhmshdm
  * SPDX-License-Identifier: MIT
  *
- * Runtime sensor rotation & pointer speed scaling input processor
- * with Q10 fixed-point arithmetic, remainder tracking, and Zephyr Settings persistence.
+ * Runtime sensor rotation, pointer speed scaling, and drag scroll scaling
+ * input processor with Q10 fixed-point arithmetic, remainder tracking,
+ * and Zephyr Settings persistence.
+ *
+ * param1 modes:
+ *   0 = sensor XY rotation only (for drag scroll pre-stage)
+ *   1 = sensor XY rotation + pointer speed scaling (for cursor movement)
+ *   2 = drag scroll divisor scaling (1 / drag_div, for WHEEL / HWHEEL)
  */
 
 #define DT_DRV_COMPAT zmk_input_processor_nmouse_tuning
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <zephyr/device.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
@@ -25,44 +32,43 @@
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
-#define NMOUSE_ROT_MIN_DEG (-30)
-#define NMOUSE_ROT_MAX_DEG (30)
-#define NMOUSE_ROT_STEP_DEG (2)
-
-#define NMOUSE_SPEED_DEFAULT_IDX 2
 #define NMOUSE_MAX_LISTENERS 4
 
-/* Q10 (1024 = 1.0x) pointer speed presets: 0.6x, 0.8x, 1.0x, 1.25x, 1.5x, 2.0x */
-static const int32_t speed_table_q10[] = {
-    614,
-    819,
-    1024,
-    1280,
-    1536,
-    2048,
+/* Q10 (1024 = 1.0) cos/sin lookup tables for 0..30 deg in 1-deg steps */
+static const int32_t cos_table_q10[31] = {
+    1024, 1024, 1023, 1023, 1022, 1020, 1018, 1016, 1014, 1011, 1008,
+    1005, 1002, 998,  994,  989,  984,  979,  974,  968,  962,  956,
+    949,  943,  935,  928,  920,  912,  904,  896,  887,
 };
 
-#define NMOUSE_SPEED_COUNT ((uint8_t)ARRAY_SIZE(speed_table_q10))
-
-/* Q10 cos/sin lookup table for 0..30 deg in 2-deg steps */
-static const int32_t cos_table_q10[16] = {
-    1024, 1023, 1022, 1018, 1014, 1008, 1002, 994,
-    984,  974,  962,  949,  935,  920,  904,  887,
+static const int32_t sin_table_q10[31] = {
+    0,   18,  36,  54,  71,  89,  107, 125, 143, 160, 178,
+    195, 213, 230, 248, 265, 282, 299, 316, 333, 350, 367,
+    384, 400, 417, 433, 449, 465, 481, 496, 512,
 };
 
-static const int32_t sin_table_q10[16] = {
-    0,   36,  71,  107, 143, 178, 213, 248,
-    282, 316, 350, 384, 417, 449, 481, 512,
-};
-
-struct nmouse_tuning_cfg {
-    int8_t rot_deg;
-    uint8_t speed_idx;
+static const struct nmouse_tuning_cfg default_cfg = {
+    .magic = NMOUSE_TUNING_MAGIC,
+    .version = NMOUSE_TUNING_VERSION,
+    .rot_deg = 0,
+    .speed_pct = 100,
+    .accel_en = 1,
+    .accel_mid = 2,
+    .accel_fast = 4,
+    .rev_filter_ms = 40,
+    .drag_div = 4,
 };
 
 static struct nmouse_tuning_cfg tuning_cfg = {
+    .magic = NMOUSE_TUNING_MAGIC,
+    .version = NMOUSE_TUNING_VERSION,
     .rot_deg = 0,
-    .speed_idx = NMOUSE_SPEED_DEFAULT_IDX,
+    .speed_pct = 100,
+    .accel_en = 1,
+    .accel_mid = 2,
+    .accel_fast = 4,
+    .rev_filter_ms = 40,
+    .drag_div = 4,
 };
 
 static uint32_t tuning_gen = 0;
@@ -72,6 +78,8 @@ struct nmouse_tuning_listener_state {
     int32_t pending_y;
     int32_t rem_x;
     int32_t rem_y;
+    int32_t rem_wheel;
+    int32_t rem_hwheel;
     uint32_t seen_gen;
     uint8_t bypass_events;
 };
@@ -80,24 +88,27 @@ struct nmouse_tuning_data {
     struct nmouse_tuning_listener_state listeners[NMOUSE_MAX_LISTENERS];
 };
 
-static void sanitize_tuning_cfg(void) {
-    if (tuning_cfg.rot_deg < NMOUSE_ROT_MIN_DEG) {
-        tuning_cfg.rot_deg = NMOUSE_ROT_MIN_DEG;
-    } else if (tuning_cfg.rot_deg > NMOUSE_ROT_MAX_DEG) {
-        tuning_cfg.rot_deg = NMOUSE_ROT_MAX_DEG;
-    }
-    /* Align to 2-degree table step */
-    tuning_cfg.rot_deg = (int8_t)((tuning_cfg.rot_deg / NMOUSE_ROT_STEP_DEG) * NMOUSE_ROT_STEP_DEG);
-
-    if (tuning_cfg.speed_idx >= NMOUSE_SPEED_COUNT) {
-        tuning_cfg.speed_idx = NMOUSE_SPEED_DEFAULT_IDX;
-    }
+static void sanitize_tuning_cfg(struct nmouse_tuning_cfg *cfg) {
+    cfg->magic = NMOUSE_TUNING_MAGIC;
+    cfg->version = NMOUSE_TUNING_VERSION;
+    cfg->rot_deg = (int8_t)CLAMP(cfg->rot_deg, NMOUSE_ROT_MIN_DEG, NMOUSE_ROT_MAX_DEG);
+    cfg->speed_pct = (uint16_t)CLAMP(cfg->speed_pct, NMOUSE_SPEED_MIN_PCT, NMOUSE_SPEED_MAX_PCT);
+    cfg->accel_en = cfg->accel_en ? 1U : 0U;
+    cfg->accel_mid = (uint8_t)CLAMP(cfg->accel_mid, NMOUSE_ACCEL_MID_MIN, NMOUSE_ACCEL_MID_MAX);
+    cfg->accel_fast = (uint8_t)CLAMP(cfg->accel_fast, NMOUSE_ACCEL_FAST_MIN, NMOUSE_ACCEL_FAST_MAX);
+    cfg->rev_filter_ms = (uint8_t)CLAMP(cfg->rev_filter_ms, 0, NMOUSE_REV_FILTER_MAX);
+    cfg->drag_div = (uint8_t)CLAMP(cfg->drag_div, NMOUSE_DRAG_DIV_MIN, NMOUSE_DRAG_DIV_MAX);
 }
 
 #if IS_ENABLED(CONFIG_SETTINGS)
 static void tuning_save_work_cb(struct k_work *work) {
     ARG_UNUSED(work);
-    int rc = settings_save_one("nmouse_tune/cfg", &tuning_cfg, sizeof(tuning_cfg));
+    struct nmouse_tuning_cfg snap;
+    unsigned int key = irq_lock();
+    snap = tuning_cfg;
+    irq_unlock(key);
+
+    int rc = settings_save_one("nmouse_tune/cfg", &snap, sizeof(snap));
     if (rc < 0) {
         LOG_ERR("Failed to save nmouse tuning (%d)", rc);
     }
@@ -116,12 +127,17 @@ static int tuning_settings_set(const char *name, size_t len, settings_read_cb re
         if (len != sizeof(tuning_cfg)) {
             return -EINVAL;
         }
-        int rc = read_cb(cb_arg, &tuning_cfg, sizeof(tuning_cfg));
+        struct nmouse_tuning_cfg loaded;
+        int rc = read_cb(cb_arg, &loaded, sizeof(loaded));
         if (rc >= 0) {
-            sanitize_tuning_cfg();
+            if (loaded.magic != NMOUSE_TUNING_MAGIC || loaded.version != NMOUSE_TUNING_VERSION) {
+                return -EINVAL;
+            }
+            sanitize_tuning_cfg(&loaded);
+            unsigned int key = irq_lock();
+            tuning_cfg = loaded;
             tuning_gen++;
-            LOG_INF("Loaded nmouse tuning: rot=%d deg, speed_idx=%u", tuning_cfg.rot_deg,
-                    tuning_cfg.speed_idx);
+            irq_unlock(key);
             return 0;
         }
         return rc;
@@ -134,42 +150,84 @@ SETTINGS_STATIC_HANDLER_DEFINE(nmouse_tune, "nmouse_tune", NULL, tuning_settings
 static void tuning_schedule_save(void) {}
 #endif
 
-void nmouse_tuning_apply_action(uint8_t action) {
-    switch (action) {
-    case NMOUSE_TUNE_ROT_CCW:
-        if (tuning_cfg.rot_deg > NMOUSE_ROT_MIN_DEG) {
-            tuning_cfg.rot_deg -= NMOUSE_ROT_STEP_DEG;
-        }
-        break;
-    case NMOUSE_TUNE_ROT_CW:
-        if (tuning_cfg.rot_deg < NMOUSE_ROT_MAX_DEG) {
-            tuning_cfg.rot_deg += NMOUSE_ROT_STEP_DEG;
-        }
-        break;
-    case NMOUSE_TUNE_SPEED_DOWN:
-        if (tuning_cfg.speed_idx > 0) {
-            tuning_cfg.speed_idx--;
-        }
-        break;
-    case NMOUSE_TUNE_SPEED_UP:
-        if (tuning_cfg.speed_idx + 1 < NMOUSE_SPEED_COUNT) {
-            tuning_cfg.speed_idx++;
-        }
-        break;
-    case NMOUSE_TUNE_RESET:
-        tuning_cfg.rot_deg = 0;
-        tuning_cfg.speed_idx = NMOUSE_SPEED_DEFAULT_IDX;
-        break;
-    default:
+void nmouse_tuning_get(struct nmouse_tuning_cfg *out) {
+    if (out == NULL) {
         return;
     }
+    unsigned int key = irq_lock();
+    *out = tuning_cfg;
+    irq_unlock(key);
+}
 
-    sanitize_tuning_cfg();
+bool nmouse_tuning_set_param(const char *key_name, int32_t value) {
+    if (key_name == NULL) {
+        return false;
+    }
+
+    unsigned int key = irq_lock();
+    struct nmouse_tuning_cfg next = tuning_cfg;
+    bool ok = true;
+
+    if (strcmp(key_name, "rot") == 0) {
+        next.rot_deg = (int8_t)CLAMP(value, NMOUSE_ROT_MIN_DEG, NMOUSE_ROT_MAX_DEG);
+    } else if (strcmp(key_name, "speed") == 0) {
+        next.speed_pct = (uint16_t)CLAMP(value, NMOUSE_SPEED_MIN_PCT, NMOUSE_SPEED_MAX_PCT);
+    } else if (strcmp(key_name, "accel") == 0) {
+        next.accel_en = (value != 0) ? 1U : 0U;
+    } else if (strcmp(key_name, "mid") == 0) {
+        next.accel_mid = (uint8_t)CLAMP(value, NMOUSE_ACCEL_MID_MIN, NMOUSE_ACCEL_MID_MAX);
+    } else if (strcmp(key_name, "fast") == 0) {
+        next.accel_fast = (uint8_t)CLAMP(value, NMOUSE_ACCEL_FAST_MIN, NMOUSE_ACCEL_FAST_MAX);
+    } else if (strcmp(key_name, "rev") == 0) {
+        next.rev_filter_ms = (uint8_t)CLAMP(value, 0, NMOUSE_REV_FILTER_MAX);
+    } else if (strcmp(key_name, "drag") == 0) {
+        next.drag_div = (uint8_t)CLAMP(value, NMOUSE_DRAG_DIV_MIN, NMOUSE_DRAG_DIV_MAX);
+    } else {
+        ok = false;
+    }
+
+    if (ok) {
+        sanitize_tuning_cfg(&next);
+        tuning_cfg = next;
+        tuning_gen++;
+    }
+    irq_unlock(key);
+
+    if (ok) {
+        tuning_schedule_save();
+    }
+    return ok;
+}
+
+void nmouse_tuning_reset(void) {
+    unsigned int key = irq_lock();
+    tuning_cfg = default_cfg;
     tuning_gen++;
+    irq_unlock(key);
     tuning_schedule_save();
+}
 
-    LOG_INF("Updated nmouse tuning: rot=%d deg, speed_idx=%u", tuning_cfg.rot_deg,
-            tuning_cfg.speed_idx);
+static int handle_drag_scroll_scale(struct nmouse_tuning_listener_state *st,
+                                    struct input_event *event, int32_t div) {
+    if (event->type != INPUT_EV_REL ||
+        (event->code != INPUT_REL_WHEEL && event->code != INPUT_REL_HWHEEL)) {
+        return ZMK_INPUT_PROC_CONTINUE;
+    }
+
+    if (div <= 1) {
+        return ZMK_INPUT_PROC_CONTINUE;
+    }
+
+    int32_t *rem = (event->code == INPUT_REL_WHEEL) ? &st->rem_wheel : &st->rem_hwheel;
+    int32_t acc = *rem + (int32_t)event->value;
+    int32_t out = acc / div;
+    *rem = acc % div;
+    event->value = out;
+
+    if (out == 0 && !event->sync) {
+        return ZMK_INPUT_PROC_STOP;
+    }
+    return ZMK_INPUT_PROC_CONTINUE;
 }
 
 static int nmouse_tuning_handle_event(const struct device *dev, struct input_event *event,
@@ -177,16 +235,32 @@ static int nmouse_tuning_handle_event(const struct device *dev, struct input_eve
                                       struct zmk_input_processor_state *state) {
     ARG_UNUSED(param2);
 
+    struct nmouse_tuning_data *data = dev->data;
+    uint8_t lidx = (state != NULL && state->input_device_index < NMOUSE_MAX_LISTENERS)
+                       ? state->input_device_index
+                       : 0;
+    struct nmouse_tuning_listener_state *st = &data->listeners[lidx];
+
+    if (st->seen_gen != tuning_gen) {
+        st->pending_x = 0;
+        st->pending_y = 0;
+        st->rem_x = 0;
+        st->rem_y = 0;
+        st->rem_wheel = 0;
+        st->rem_hwheel = 0;
+        st->seen_gen = tuning_gen;
+    }
+
+    /* Mode 2: runtime drag scroll divisor scaling (WHEEL / HWHEEL) */
+    if (param1 == 2U) {
+        return handle_drag_scroll_scale(st, event, (int32_t)tuning_cfg.drag_div);
+    }
+
+    /* Modes 0 & 1: sensor XY rotation (+ optional pointer speed scaling) */
     if (event->type != INPUT_EV_REL ||
         (event->code != INPUT_REL_X && event->code != INPUT_REL_Y)) {
         return ZMK_INPUT_PROC_CONTINUE;
     }
-
-    struct nmouse_tuning_data *data = dev->data;
-    uint8_t lidx =
-        (state != NULL && state->input_device_index < NMOUSE_MAX_LISTENERS) ? state->input_device_index
-                                                                            : 0;
-    struct nmouse_tuning_listener_state *st = &data->listeners[lidx];
 
     /* Let re-injected transformed X/Y events pass straight through */
     if (st->bypass_events > 0) {
@@ -194,17 +268,9 @@ static int nmouse_tuning_handle_event(const struct device *dev, struct input_eve
         return ZMK_INPUT_PROC_CONTINUE;
     }
 
-    if (st->seen_gen != tuning_gen) {
-        st->pending_x = 0;
-        st->pending_y = 0;
-        st->rem_x = 0;
-        st->rem_y = 0;
-        st->seen_gen = tuning_gen;
-    }
-
     int8_t rot_deg = tuning_cfg.rot_deg;
-    bool apply_scale = (param1 != 0);
-    int32_t scale = apply_scale ? speed_table_q10[tuning_cfg.speed_idx] : 1024;
+    bool apply_scale = (param1 == 1U);
+    int32_t scale = apply_scale ? (((int32_t)tuning_cfg.speed_pct * 1024 + 50) / 100) : 1024;
 
     /* Fast path: no rotation and 1.0x scale */
     if (rot_deg == 0 && scale == 1024) {
@@ -241,13 +307,12 @@ static int nmouse_tuning_handle_event(const struct device *dev, struct input_eve
     st->pending_y = 0;
 
     int32_t abs_deg = (rot_deg >= 0) ? rot_deg : -rot_deg;
-    int32_t tidx = abs_deg / NMOUSE_ROT_STEP_DEG;
-    if (tidx >= (int32_t)ARRAY_SIZE(cos_table_q10)) {
-        tidx = (int32_t)ARRAY_SIZE(cos_table_q10) - 1;
+    if (abs_deg >= (int32_t)ARRAY_SIZE(cos_table_q10)) {
+        abs_deg = (int32_t)ARRAY_SIZE(cos_table_q10) - 1;
     }
 
-    int32_t c = cos_table_q10[tidx];
-    int32_t s = (rot_deg >= 0) ? sin_table_q10[tidx] : -sin_table_q10[tidx];
+    int32_t c = cos_table_q10[abs_deg];
+    int32_t s = (rot_deg >= 0) ? sin_table_q10[abs_deg] : -sin_table_q10[abs_deg];
 
     int32_t rx_q10 = (x * c) - (y * s);
     int32_t ry_q10 = (x * s) + (y * c);
