@@ -102,6 +102,16 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 
 ---
 
+## 🙏 Acknowledgments & Credits
+
+- **[badjeff/zmk-pmw3610-driver](https://github.com/badjeff/zmk-pmw3610-driver)**: PMW3610 optical sensor driver for ZMK.
+- **[elekit-official/zmk_encoder](https://github.com/elekit-official/zmk_encoder) (`elek1t`)**: Reference implementation for direct one-shot integer encoder mouse scrolling (inspiration for `behavior_nmouse_scroll.c`).
+- **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**: X/Y axis-snapping input processor for drag scrolling.
+- **[caksoylar/zmk-rgbled-widget](https://github.com/caksoylar/zmk-rgbled-widget)**: On-board RGB LED battery and Bluetooth status indicator widget.
+- **[ZMK Firmware](https://github.com/zmkfirmware/zmk)**: The underlying open-source keyboard and pointing device firmware project.
+
+---
+
 ## 📄 License & Terms / ライセンス
 
 This project utilizes a dual-licensing model to protect hardware designs while keeping firmware open:

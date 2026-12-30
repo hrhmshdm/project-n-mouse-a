@@ -102,6 +102,16 @@
 
 ---
 
+## 🙏 謝辞・参照元
+
+- **[badjeff/zmk-pmw3610-driver](https://github.com/badjeff/zmk-pmw3610-driver)**: ZMK 向け PMW3610 光学センサードライバ
+- **[elekit-official/zmk_encoder](https://github.com/elekit-official/zmk_encoder)（`elek1t`）**: ダイレクト 1 ショット整数ホイールスクロールの実装リファレンス（`behavior_nmouse_scroll.c` のベース着想元）
+- **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**: ドラッグスクロールの X/Y 軸ロック用 Input Processor モジュール
+- **[caksoylar/zmk-rgbled-widget](https://github.com/caksoylar/zmk-rgbled-widget)**: 内蔵 RGB LED によるバッテリー・BLE 状態表示ウィジェット
+- **[ZMK Firmware](https://github.com/zmkfirmware/zmk)**: ベースとなっているオープンソースファームウェア
+
+---
+
 ## 📄 ライセンス
 
 本プロジェクトは、ファームウェアのオープン性を維持しつつ基板・3次元形状等のハードウェア設計を保護するため、デュアルライセンスを採用しています。
