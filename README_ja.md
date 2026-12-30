@@ -62,15 +62,15 @@
   - 非対称デバウンス（押下 `1 ms` / 離上 `5 ms`）によるクリック応答短縮
   - スムーススクロール無効化（`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` オフ）により、Windows・Mac双方で1ノッチ単位の安定したスクロールを実現（Macレイヤーではホイール・ドラッグスクロールともWindowsに対して上下左右反転）
 - **カスタムモジュール（`config/src/`）**:
-  - **`behavior_nmouse_scroll.c` (`zmk,behavior-nmouse-scroll`)**: ダイレクト1ノッチ整数スクロール＋全レイヤー単発逆飛び抑制＋Windows（`L1`）限定ホイール速度加速
+  - **`behavior_nmouse_scroll.c` (`zmk,behavior-nmouse-scroll`)**: ダイレクト1ノッチ整数スクロール＋全レイヤー単発逆飛び抑制＋Windows（`L1`）限定ホイール拡張モード（**オート・フリースピン** 3段階巡航＆順/逆ノッチ・クリック・Ctrl 即停止＆弾き直しギアアップ、または 2 段階速度加速の排他切替）
   - **`behavior_os_mode.c` (`zmk,behavior-os-mode`)**: BTプロファイルごとの Windows / Mac 設定を内蔵フラッシュ（`nmouse/os_modes`）へ保存（初期値: Profile 0 = Windows / Profile 1 = Mac）し、起動・復帰・切替時に自動復元
-  - **`input_processor_nmouse_tuning.c` & `nmouse_web_serial.c`**: センサー角度補正（`-30°〜+30°`）・カーソル感度（`50%〜200%`）・L1加速・逆飛び抑制・ドラッグスクロール速度（`1/1〜1/8`）を USB Web Serial 経由でリアルタイム変更＆フラッシュ保存（`nmouse_tune/cfg`）
+  - **`input_processor_nmouse_tuning.c` & `nmouse_web_serial.c`**: センサー角度補正（`-30°〜+30°`）・カーソル感度（`50%〜200%`）・Windows L1 ホイール拡張モード（オート・フリースピン／速度加速／OFF）・逆飛び抑制・ドラッグスクロール速度（`1/1〜1/8`）を USB Web Serial 経由でリアルタイム変更＆フラッシュ保存（`nmouse_tune/cfg`）
 
 ---
 
 ## 🌐 ブラウザ設定（Web Configurator & ZMK Studio）
 
-- **N-Mouse Web Configurator（`docs/index.html`）**: Chrome / Edge で **[https://hrhmshdm.github.io/project-n-mouse-a/](https://hrhmshdm.github.io/project-n-mouse-a/)** を開き USB-C 接続するだけで、センサー角度補正（水平チェックパッド付き）・カーソル感度・Windows L1 ホイール加速・逆飛び抑制・ドラッグスクロール速度をリアルタイム調整＆自動フラッシュ保存・一発リセットできます。
+- **N-Mouse Web Configurator（`docs/index.html`）**: Chrome / Edge で **[https://hrhmshdm.github.io/project-n-mouse-a/](https://hrhmshdm.github.io/project-n-mouse-a/)** を開き USB-C 接続するだけで、センサー角度補正（水平チェックパッド付き）・カーソル感度・Windows L1 ホイール拡張モード（オート・フリースピン／速度加速／OFF）・逆飛び抑制・ドラッグスクロール速度をリアルタイム調整＆自動フラッシュ保存・一発リセットできます。
 - **ZMK Studio**: 有効化済み（`CONFIG_ZMK_STUDIO=y` / `CONFIG_ZMK_STUDIO_LOCKING=n`）。**[https://zmk.studio/](https://zmk.studio/)** から 5 ボタンの割り当てをリアルタイム変更できます。
 
 ---
@@ -95,7 +95,7 @@
 | **中 (`SW3`)** | 中クリック | 中クリック | タスクビュー（`Win + Tab`） | Mission Control（`Ctrl + ↑`） | 短押し：`BT_SEL 1`（初期：Mac） / 3秒長押し：P1解除 |
 | **サイド (`SW4`)** | 短押し：戻る (`MB4`) / 長押し：L3 | 短押し：戻る (`Cmd + [`) / 長押し：L4 | *（ホールド中）* | *（ホールド中）* | *（ホールド中）* |
 | **EX (`SW5`)** | 短押し：`BS` / 長押し：`Ctrl` | 短押し：`BS` / 長押し：`Cmd` | `Delete` | `Delete`（前方削除） | 短押し：**Win/Mac切替（記憶）** / 2秒長押し：**ブートローダー** |
-| **ホイール** | 縦スクロール（加速＋逆飛び抑制） | 縦スクロール（反転＋逆飛び抑制） | 横スクロール | 横スクロール（反転） | 縦スクロール（L6は反転） |
+| **ホイール** | 縦スクロール（フリースピン／加速＋逆飛び抑制） | 縦スクロール（反転＋逆飛び抑制） | 横スクロール | 横スクロール（反転） | 縦スクロール（L6は反転） |
 | **センサー移動** | カーソル（角度＋感度補正） | カーソル（角度＋感度補正） | カーソル（角度＋感度補正） | カーソル（角度＋感度補正） | ドラッグスクロール（角度・X/Y軸ロック・`1/1〜1/8`・L6反転） |
 
 > **補足（macOS 戻る・進む）**: macOSが外付けHIDデバイスを標準（ANSI）配列として認識する前提で `LG(LBKT)`（`Cmd + [`）と `LG(RBKT)`（`Cmd + ]`）を割り当てており、SafariやFinderでもそのまま動作します。

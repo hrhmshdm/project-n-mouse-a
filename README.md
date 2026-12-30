@@ -62,15 +62,15 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
   - Asymmetric button debounce (`1 ms` press / `5 ms` release) for lower click latency
   - Smooth scrolling disabled (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` off) for consistent 1-notch stepping across Windows and macOS; Mac layers invert both wheel and drag scroll directions relative to Windows
 - **Custom Modules (`config/src/`)**:
-  - **`behavior_nmouse_scroll.c` (`zmk,behavior-nmouse-scroll`)**: Direct 1-detent integer wheel scroll with single-tick reverse-glitch suppression (all layers) and velocity acceleration (Windows `L1` only)
+  - **`behavior_nmouse_scroll.c` (`zmk,behavior-nmouse-scroll`)**: Direct 1-detent integer wheel scroll with single-tick reverse-glitch suppression (all layers) and Windows `L1` exclusive scroll enhancement modes (**Auto Free-Spin** 3-level cruise with instant forward/reverse/button/Ctrl brake & re-flick gear-up, or classic 2-stage velocity acceleration)
   - **`behavior_os_mode.c` (`zmk,behavior-os-mode`)**: Persists Windows/Mac preference per BLE profile in internal flash (`nmouse/os_modes`; defaults: Profile 0 = Windows, Profile 1 = Mac) and auto-restores on boot, wake, and `BT_SEL`
-  - **`input_processor_nmouse_tuning.c` & `nmouse_web_serial.c`**: Runtime-adjustable sensor rotation (`-30°..+30°`), pointer speed (`50%..200%`), L1 wheel accel, reverse filter, and drag scroll divisor (`1/1..1/8`) persisted in flash (`nmouse_tune/cfg`) and controlled over USB Web Serial
+  - **`input_processor_nmouse_tuning.c` & `nmouse_web_serial.c`**: Runtime-adjustable sensor rotation (`-30°..+30°`), pointer speed (`50%..200%`), Windows L1 wheel mode (Auto Free-Spin / Velocity Accel / OFF), reverse filter, and drag scroll divisor (`1/1..1/8`) persisted in flash (`nmouse_tune/cfg`) and controlled over USB Web Serial
 
 ---
 
 ## 🌐 Browser Configuration (Web Configurator & ZMK Studio)
 
-- **N-Mouse Web Configurator (`docs/index.html`)**: Open **[https://hrhmshdm.github.io/project-n-mouse-a/](https://hrhmshdm.github.io/project-n-mouse-a/)** in Chrome/Edge over USB-C to tune sensor rotation (with horizontal trajectory pad), pointer speed, Windows L1 wheel acceleration, reverse-glitch filter, and drag scroll speed in real time with automatic flash persistence and one-click reset.
+- **N-Mouse Web Configurator (`docs/index.html`)**: Open **[https://hrhmshdm.github.io/project-n-mouse-a/](https://hrhmshdm.github.io/project-n-mouse-a/)** in Chrome/Edge over USB-C to tune sensor rotation (with horizontal trajectory pad), pointer speed, Windows L1 wheel mode (Auto Free-Spin / Velocity Acceleration / OFF), reverse-glitch filter, and drag scroll speed in real time with automatic flash persistence and one-click reset.
 - **ZMK Studio**: Enabled (`CONFIG_ZMK_STUDIO=y`, `CONFIG_ZMK_STUDIO_LOCKING=n`) for live button remapping at **[https://zmk.studio/](https://zmk.studio/)** via the secondary USB CDC-ACM port.
 
 ---
@@ -95,7 +95,7 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 | **Middle (`SW3`)** | Middle Click | Middle Click | Task View (`Win + Tab`) | Mission Control (`Ctrl + ↑`) | Tap: `BT_SEL 1` (Mac) / Hold 3s: Clear P1 |
 | **Side (`SW4`)** | Tap: Back (`MB4`) / Hold: L3 | Tap: Back (`Cmd + [`) / Hold: L4 | *(Held)* | *(Held)* | *(Held)* |
 | **EX (`SW5`)** | Tap: `BS` / Hold: `Ctrl` | Tap: `BS` / Hold: `Cmd` | `Delete` | `Forward Delete` | Tap: **Toggle Win/Mac (Save)** / Hold 2s: **Bootloader** |
-| **Wheel** | Vertical Scroll (Accel + Filter) | Vertical Scroll (Inverted, Filter) | Horizontal Scroll | Horizontal Scroll (Inverted) | Vertical Scroll (L6 Inverted) |
+| **Wheel** | Vertical Scroll (Free-Spin / Accel + Filter) | Vertical Scroll (Inverted, Filter) | Horizontal Scroll | Horizontal Scroll (Inverted) | Vertical Scroll (L6 Inverted) |
 | **Sensor** | Cursor (Rot + Speed) | Cursor (Rot + Speed) | Cursor (Rot + Speed) | Cursor (Rot + Speed) | Drag Scroll (Rot, X/Y Snap, `1/1..1/8`; L6 Inverted) |
 
 > **Note (macOS Back/Forward)**: Uses `LG(LBKT)` (`Cmd + [`) and `LG(RBKT)` (`Cmd + ]`) so Safari and Finder navigation works natively when macOS recognizes the mouse as a standard ANSI HID device.
