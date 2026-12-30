@@ -497,25 +497,25 @@
           </div>
         </section>
 
-        <!-- 4. Windows L1 Wheel Inertia -->
+        <!-- 4. Windows L1 SmartWheel Free-Spin -->
         <section class="card">
           <div class="card-head">
-            <h2 class="card-title">Windows (L1) ホイール慣性スクロール</h2>
+            <h2 class="card-title">Windows (L1) SmartWheel フリースピン（M750 風）</h2>
             <span id="valInertia" class="value-pill">標準 (2)</span>
           </div>
           <p class="card-desc">
-            勢いよく弾いたあとに指を離しても惰性で減速しながらスクロールします（Windows L1 限定）。クリック・Ctrl・逆回転 1 ノッチで即停止します。
+            通常は 1:1 の精密スクロール、一定速度以上で強く弾くと一定リズムで高速巡航（フリースピン）へ切り替わります。巡航中に同方向へ弾くとさらにギアアップ、逆 1 ノッチ・クリック・Ctrl で 0ms 即停止します。
           </p>
           <div class="slider-row">
             <input id="inpInertia" type="range" min="0" max="5" step="1" value="2" />
           </div>
           <div class="presets">
             <button type="button" data-set="inertia" data-val="0">OFF</button>
-            <button type="button" data-set="inertia" data-val="1">弱 (1)</button>
+            <button type="button" data-set="inertia" data-val="1">ゆっくり (1)</button>
             <button type="button" data-set="inertia" data-val="2">標準 (2)</button>
-            <button type="button" data-set="inertia" data-val="3">中強 (3)</button>
-            <button type="button" data-set="inertia" data-val="4">強 (4)</button>
-            <button type="button" data-set="inertia" data-val="5">最強 (5)</button>
+            <button type="button" data-set="inertia" data-val="3">速め (3)</button>
+            <button type="button" data-set="inertia" data-val="4">高速 (4)</button>
+            <button type="button" data-set="inertia" data-val="5">超高速 (5)</button>
           </div>
         </section>
 
@@ -625,7 +625,7 @@
       inertia: 2,
     };
 
-    const inertiaLabels = ['OFF', '弱 (1)', '標準 (2)', '中強 (3)', '強 (4)', '最強 (5)'];
+    const inertiaLabels = ['OFF', 'ゆっくり (1)', '標準 (2)', '速め (3)', '高速 (4)', '超高速 (5)'];
 
     function log(msg) {
       const ts = new Date().toTimeString().slice(0, 8);

@@ -5,8 +5,13 @@
  * Custom one-shot encoder mouse scroll behavior with:
  * - Single-tick reverse-glitch (chattering) suppression (all layers)
  * - Optional velocity-based scroll acceleration (Windows L1 only)
- * - Optional flick inertia scrolling with instant cancel on button press,
- *   layer change, BLE profile change, or reverse wheel brake (Windows L1 only)
+ * - Logicool M750 SmartWheel-style free-spin cruise mode (Windows L1 only):
+ *     * Normal turns stay crisp 1:1 ratchet steps
+ *     * Fast flick smoothly engages constant-speed free-spin cruise
+ *     * While cruising, additional same-direction flicks gear up & extend cruise
+ *       without double-firing raw ticks (completely eliminates speed jitter)
+ *     * Instant 0 ms brake on opposite 1-notch nudge, any button press,
+ *       layer change, or BLE profile switch
  */
 
 #define DT_DRV_COMPAT zmk_behavior_nmouse_scroll
@@ -49,41 +54,43 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define ZMK_KEYMAP_LAYERS_LEN 16
 #endif
 
-#define ACCEL_RESET_IDLE_MS      150
-#define INERTIA_TRIGGER_MAX_MS   45
-#define INERTIA_INIT_MIN_MS      20
-#define INERTIA_MAX_STEPS        30
+#define ACCEL_RESET_IDLE_MS       150
+#define SMARTWHEEL_TRIGGER_STREAK 4
+#define SMARTWHEEL_TRIGGER_AVG_MS 32
+#define SMARTWHEEL_MIN_INTERVAL   10
+#define SMARTWHEEL_COAST_END_MS   300
+#define SMARTWHEEL_STOP_INTERVAL  140
 
-struct inertia_profile {
-    uint16_t decay_pct;
-    uint16_t add_ms;
-    uint16_t stop_ms;
+struct smartwheel_profile {
+    uint16_t cruise_ms;
+    uint16_t max_duration_ms;
 };
 
-/* Levels 1..5 tuned for Windows default 3-lines-per-notch scroll */
-static const struct inertia_profile inertia_profiles[NMOUSE_INERTIA_MAX] = {
-    {.decay_pct = 145, .add_ms = 8, .stop_ms = 130}, /* 1: Light */
-    {.decay_pct = 130, .add_ms = 5, .stop_ms = 160}, /* 2: Standard */
-    {.decay_pct = 122, .add_ms = 4, .stop_ms = 190}, /* 3: Medium-Strong */
-    {.decay_pct = 116, .add_ms = 3, .stop_ms = 220}, /* 4: Strong */
-    {.decay_pct = 112, .add_ms = 2, .stop_ms = 260}, /* 5: Free-spin feel */
+/* Levels 1..5: constant-speed SmartWheel cruise presets (tuned for Windows 3 lines/notch) */
+static const struct smartwheel_profile smartwheel_profiles[NMOUSE_INERTIA_MAX] = {
+    {.cruise_ms = 45, .max_duration_ms = 1500}, /* 1: Slow cruise */
+    {.cruise_ms = 30, .max_duration_ms = 2200}, /* 2: Standard (M750 feel) */
+    {.cruise_ms = 22, .max_duration_ms = 2800}, /* 3: Fast */
+    {.cruise_ms = 16, .max_duration_ms = 3500}, /* 4: Very Fast */
+    {.cruise_ms = 12, .max_duration_ms = 4000}, /* 5: Hyper */
 };
 
-struct wheel_inertia_state {
+struct smartwheel_state {
     bool active;
     uint8_t layer;
     int8_t phys_dir;
     int16_t step_h;
     int16_t step_v;
     uint16_t interval_ms;
-    uint8_t steps_left;
-    uint8_t level;
+    uint8_t gear_boosts;
+    int64_t end_uptime_ms;
+    uint8_t boost_ticks;
 };
 
-static struct wheel_inertia_state g_inertia = {0};
+static struct smartwheel_state g_sw = {0};
 
-static void inertia_work_cb(struct k_work *work);
-static K_WORK_DELAYABLE_DEFINE(g_inertia_work, inertia_work_cb);
+static void smartwheel_work_cb(struct k_work *work);
+static K_WORK_DELAYABLE_DEFINE(g_sw_work, smartwheel_work_cb);
 
 static void send_scroll_oneshot(int16_t h, int16_t v) {
     zmk_hid_mouse_scroll_set(h, v);
@@ -93,78 +100,86 @@ static void send_scroll_oneshot(int16_t h, int16_t v) {
     zmk_endpoint_send_mouse_report();
 }
 
-static void inertia_cancel(void) {
+static void smartwheel_cancel(void) {
     unsigned int key = irq_lock();
-    g_inertia.active = false;
-    g_inertia.steps_left = 0;
+    g_sw.active = false;
+    g_sw.boost_ticks = 0;
+    g_sw.gear_boosts = 0;
     irq_unlock(key);
-    k_work_cancel_delayable(&g_inertia_work);
+    k_work_cancel_delayable(&g_sw_work);
 }
 
-static void inertia_work_cb(struct k_work *work) {
+static void smartwheel_work_cb(struct k_work *work) {
     ARG_UNUSED(work);
 
     struct nmouse_tuning_cfg rt_cfg;
     nmouse_tuning_get(&rt_cfg);
 
+    int64_t now = k_uptime_get();
+
     unsigned int key = irq_lock();
-    if (!g_inertia.active || g_inertia.steps_left == 0 || rt_cfg.inertia_lvl == 0) {
-        g_inertia.active = false;
+    if (!g_sw.active || rt_cfg.inertia_lvl == 0) {
+        g_sw.active = false;
         irq_unlock(key);
         return;
     }
 
-    uint8_t layer = g_inertia.layer;
-    int16_t sh = g_inertia.step_h;
-    int16_t sv = g_inertia.step_v;
-    uint8_t lvl = CLAMP(rt_cfg.inertia_lvl, 1, NMOUSE_INERTIA_MAX);
-    const struct inertia_profile *prof = &inertia_profiles[lvl - 1];
+    uint8_t layer = g_sw.layer;
+    int16_t sh = g_sw.step_h;
+    int16_t sv = g_sw.step_v;
+    int64_t remaining = g_sw.end_uptime_ms - now;
+    uint32_t next_ms = g_sw.interval_ms;
 
-    uint32_t next_ms = ((uint32_t)g_inertia.interval_ms * prof->decay_pct) / 100U + prof->add_ms;
-    g_inertia.steps_left--;
-
-    bool cont = (g_inertia.steps_left > 0 && next_ms <= prof->stop_ms);
-    if (cont) {
-        g_inertia.interval_ms = (uint16_t)next_ms;
-    } else {
-        g_inertia.active = false;
+    bool cont = true;
+    if (remaining <= 0) {
+        /* Gentle 3-4 step tail-off instead of abrupt stop */
+        next_ms = (next_ms * 135U) / 100U + 6U;
+        if (next_ms > SMARTWHEEL_STOP_INTERVAL) {
+            g_sw.active = false;
+            cont = false;
+        } else {
+            g_sw.interval_ms = (uint16_t)next_ms;
+        }
+    } else if (remaining < SMARTWHEEL_COAST_END_MS) {
+        next_ms = (next_ms * 112U) / 100U + 2U;
+        g_sw.interval_ms = (uint16_t)CLAMP(next_ms, SMARTWHEEL_MIN_INTERVAL, SMARTWHEEL_STOP_INTERVAL);
     }
     irq_unlock(key);
 
     /* Ensure the originating layer (L1) is still active and no higher nav/scroll layer is held */
     if (!zmk_keymap_layer_active(layer) || zmk_keymap_highest_layer_active() != layer) {
-        inertia_cancel();
+        smartwheel_cancel();
         return;
     }
 
     send_scroll_oneshot(sh, sv);
 
     if (cont) {
-        k_work_reschedule(&g_inertia_work, K_MSEC(next_ms));
+        k_work_reschedule(&g_sw_work, K_MSEC(next_ms));
     }
 }
 
-static int inertia_cancel_event_listener(const zmk_event_t *eh) {
+static int smartwheel_cancel_event_listener(const zmk_event_t *eh) {
     const struct zmk_position_state_changed *pos_ev = as_zmk_position_state_changed(eh);
     if (pos_ev != NULL) {
-        /* Cancel immediately on any button/key press (prevents Ctrl+scroll zoom accidents) */
-        if (pos_ev->state && g_inertia.active) {
-            inertia_cancel();
+        /* Instant 0 ms brake on any button/key press (prevents Ctrl+scroll zoom accidents) */
+        if (pos_ev->state && g_sw.active) {
+            smartwheel_cancel();
         }
         return ZMK_EV_EVENT_BUBBLE;
     }
 
     if (as_zmk_layer_state_changed(eh) != NULL) {
-        if (g_inertia.active) {
-            inertia_cancel();
+        if (g_sw.active) {
+            smartwheel_cancel();
         }
         return ZMK_EV_EVENT_BUBBLE;
     }
 
 #if IS_ENABLED(CONFIG_ZMK_BLE)
     if (as_zmk_ble_active_profile_changed(eh) != NULL) {
-        if (g_inertia.active) {
-            inertia_cancel();
+        if (g_sw.active) {
+            smartwheel_cancel();
         }
         return ZMK_EV_EVENT_BUBBLE;
     }
@@ -173,11 +188,11 @@ static int inertia_cancel_event_listener(const zmk_event_t *eh) {
     return ZMK_EV_EVENT_BUBBLE;
 }
 
-ZMK_LISTENER(nmouse_wheel_inertia_cancel, inertia_cancel_event_listener);
-ZMK_SUBSCRIPTION(nmouse_wheel_inertia_cancel, zmk_position_state_changed);
-ZMK_SUBSCRIPTION(nmouse_wheel_inertia_cancel, zmk_layer_state_changed);
+ZMK_LISTENER(nmouse_smartwheel_cancel, smartwheel_cancel_event_listener);
+ZMK_SUBSCRIPTION(nmouse_smartwheel_cancel, zmk_position_state_changed);
+ZMK_SUBSCRIPTION(nmouse_smartwheel_cancel, zmk_layer_state_changed);
 #if IS_ENABLED(CONFIG_ZMK_BLE)
-ZMK_SUBSCRIPTION(nmouse_wheel_inertia_cancel, zmk_ble_active_profile_changed);
+ZMK_SUBSCRIPTION(nmouse_smartwheel_cancel, zmk_ble_active_profile_changed);
 #endif
 
 struct behavior_nmouse_scroll_config {
@@ -191,6 +206,7 @@ struct behavior_nmouse_scroll_config {
 
 struct nmouse_scroll_state {
     int64_t last_tick_ms;
+    int64_t prev_dt_ms;
     int8_t last_dir;
     uint8_t accel_streak;
     bool has_last_tick;
@@ -275,25 +291,62 @@ static int behavior_nmouse_scroll_process(struct zmk_behavior_binding *binding,
     struct nmouse_scroll_state *st = &data->state[sensor_index];
     int8_t dir = (triggers > 0) ? 1 : -1;
     int32_t abs_trig = (triggers > 0) ? triggers : -triggers;
+    int64_t now = k_uptime_get();
 
-    /* If inertia is coasting and user nudges opposite direction, brake cleanly to a halt */
-    if (g_inertia.active && dir != g_inertia.phys_dir) {
-        inertia_cancel();
-        st->last_dir = 0;
-        st->accel_streak = 0;
-        st->reverse_suppressed = false;
-        st->has_last_tick = false;
-        return ZMK_BEHAVIOR_OPAQUE;
+    struct nmouse_tuning_cfg rt_cfg;
+    nmouse_tuning_get(&rt_cfg);
+
+    /*
+     * SmartWheel free-spin mode handling:
+     * - Opposite direction tick: instant clean brake (consumes 1 brake notch)
+     * - Same direction tick: extend cruise duration & optionally gear up speed
+     *   without emitting duplicate raw scroll bursts (keeps speed rock-steady)
+     */
+    if (g_sw.active) {
+        if (!cfg->accel_enabled || rt_cfg.inertia_lvl == 0) {
+            smartwheel_cancel();
+        } else if (dir != g_sw.phys_dir) {
+            smartwheel_cancel();
+            st->last_dir = 0;
+            st->accel_streak = 0;
+            st->prev_dt_ms = ACCEL_RESET_IDLE_MS;
+            st->reverse_suppressed = false;
+            st->has_last_tick = false;
+            return ZMK_BEHAVIOR_OPAQUE;
+        } else {
+            uint8_t lvl = CLAMP(rt_cfg.inertia_lvl, 1, NMOUSE_INERTIA_MAX);
+            const struct smartwheel_profile *prof = &smartwheel_profiles[lvl - 1];
+            int64_t dt_boost = st->has_last_tick ? (now - st->last_tick_ms) : ACCEL_RESET_IDLE_MS;
+            st->last_tick_ms = now;
+            st->has_last_tick = true;
+
+            unsigned int key = irq_lock();
+            g_sw.end_uptime_ms = now + prof->max_duration_ms;
+            if (dt_boost <= SMARTWHEEL_TRIGGER_AVG_MS) {
+                g_sw.boost_ticks++;
+                if (g_sw.boost_ticks >= 3 && g_sw.gear_boosts < 2) {
+                    g_sw.boost_ticks = 0;
+                    g_sw.gear_boosts++;
+                    uint32_t faster = ((uint32_t)g_sw.interval_ms * 70U) / 100U;
+                    g_sw.interval_ms =
+                        (uint16_t)CLAMP(faster, SMARTWHEEL_MIN_INTERVAL, prof->cruise_ms);
+                }
+            } else {
+                g_sw.boost_ticks = 0;
+                if (g_sw.interval_ms > prof->cruise_ms) {
+                    g_sw.interval_ms = prof->cruise_ms;
+                }
+            }
+            irq_unlock(key);
+            return ZMK_BEHAVIOR_OPAQUE;
+        }
     }
 
-    int64_t now = k_uptime_get();
     int64_t dt = st->has_last_tick ? (now - st->last_tick_ms) : INT64_MAX;
     if (dt < 0) {
         dt = 0;
     }
 
-    struct nmouse_tuning_cfg rt_cfg;
-    nmouse_tuning_get(&rt_cfg);
     int32_t reverse_filter_ms = (int32_t)rt_cfg.rev_filter_ms;
 
     /*
@@ -311,20 +364,25 @@ static int behavior_nmouse_scroll_process(struct zmk_behavior_binding *binding,
 
     st->reverse_suppressed = false;
 
+    int64_t eff_dt = dt / abs_trig;
+    int64_t avg_dt = eff_dt;
+
     if (dir != st->last_dir || !st->has_last_tick || dt > ACCEL_RESET_IDLE_MS) {
         st->accel_streak = 1;
-        if (g_inertia.active) {
-            inertia_cancel();
+        st->prev_dt_ms = ACCEL_RESET_IDLE_MS;
+        avg_dt = ACCEL_RESET_IDLE_MS;
+    } else {
+        if (st->accel_streak < UINT8_MAX) {
+            st->accel_streak++;
         }
-    } else if (st->accel_streak < UINT8_MAX) {
-        st->accel_streak++;
+        avg_dt = (st->prev_dt_ms + eff_dt) / 2;
+        st->prev_dt_ms = eff_dt;
     }
 
     st->last_dir = dir;
     st->last_tick_ms = now;
     st->has_last_tick = true;
 
-    int64_t eff_dt = dt / abs_trig;
     int32_t mult = 1;
     if (cfg->accel_enabled && rt_cfg.accel_en && st->accel_streak >= 2) {
         if (st->accel_streak >= 3 && eff_dt <= cfg->accel_fast_ms) {
@@ -354,29 +412,25 @@ static int behavior_nmouse_scroll_process(struct zmk_behavior_binding *binding,
 
     send_scroll_oneshot((int16_t)out_h, (int16_t)out_v);
 
-    /* Arm or refresh Windows L1 flick inertia on fast consecutive ticks */
-    if (cfg->accel_enabled && rt_cfg.inertia_lvl > 0 && st->accel_streak >= 3 &&
-        eff_dt <= INERTIA_TRIGGER_MAX_MS) {
+    /* Engage SmartWheel free-spin cruise on deliberate fast flick (Windows L1 only) */
+    if (cfg->accel_enabled && rt_cfg.inertia_lvl > 0 &&
+        st->accel_streak >= SMARTWHEEL_TRIGGER_STREAK && avg_dt <= SMARTWHEEL_TRIGGER_AVG_MS) {
         uint8_t lvl = CLAMP(rt_cfg.inertia_lvl, 1, NMOUSE_INERTIA_MAX);
-        const struct inertia_profile *prof = &inertia_profiles[lvl - 1];
-        uint16_t base_ms = (uint16_t)CLAMP(eff_dt, INERTIA_INIT_MIN_MS, INERTIA_TRIGGER_MAX_MS);
-        uint16_t first_delay =
-            (uint16_t)(((uint32_t)base_ms * prof->decay_pct) / 100U + prof->add_ms);
+        const struct smartwheel_profile *prof = &smartwheel_profiles[lvl - 1];
 
         unsigned int key = irq_lock();
-        g_inertia.active = true;
-        g_inertia.layer = event.layer;
-        g_inertia.phys_dir = dir;
-        g_inertia.step_h = (int16_t)(h_dir * step);
-        g_inertia.step_v = (int16_t)(v_dir * step);
-        g_inertia.interval_ms = first_delay;
-        g_inertia.steps_left = INERTIA_MAX_STEPS;
-        g_inertia.level = lvl;
+        g_sw.active = true;
+        g_sw.layer = event.layer;
+        g_sw.phys_dir = dir;
+        g_sw.step_h = (int16_t)(h_dir * step);
+        g_sw.step_v = (int16_t)(v_dir * step);
+        g_sw.interval_ms = prof->cruise_ms;
+        g_sw.gear_boosts = 0;
+        g_sw.boost_ticks = 0;
+        g_sw.end_uptime_ms = now + prof->max_duration_ms;
         irq_unlock(key);
 
-        k_work_reschedule(&g_inertia_work, K_MSEC(first_delay));
-    } else if (!cfg->accel_enabled && g_inertia.active) {
-        inertia_cancel();
+        k_work_reschedule(&g_sw_work, K_MSEC(prof->cruise_ms));
     }
 
     return ZMK_BEHAVIOR_OPAQUE;
