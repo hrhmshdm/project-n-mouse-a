@@ -50,21 +50,28 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 
 ## ⚙️ Firmware Architecture (ZMK v0.4)
 
-- **Build Target**: `xiao_ble//zmk`
+- **Build Target**: `xiao_ble//zmk` (`snippet: studio-rpc-usb-uart`)
 - **External Modules (`config/west.yml`)**:
   - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610 sensor driver (CPI `1000`, 12ms report interval, `invert-x` / `invert-y`, `force-awake`)
-  - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — Direct 1-detent-per-report encoder scroll (`&ec_ms`) on dedicated EC11 thread
-  - [`kot149/zmk-scroll-snap`](https://github.com/kot149/zmk-scroll-snap) — X/Y axis snapping for drag scroll (`&zip_scroll_snap`, paired with `1/4` `&zip_scroll_scaler` + `track-remainders`)
+  - [`kot149/zmk-scroll-snap`](https://github.com/kot149/zmk-scroll-snap) — X/Y axis snapping for drag scroll (`&zip_scroll_snap`)
   - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — Battery and BLE status LED indicator
 - **Power & Cross-OS Stability**:
   - Internal DC/DC converter enabled via Devicetree (`&reg1` in `xiao_ble.overlay`)
   - BLE TX power `-4 dBm`, peripheral latency `30`, PHY 2M, idle timeout `10 s`, deep sleep `10 min`
   - Asymmetric button debounce (`1 ms` press / `5 ms` release) for lower click latency
   - Smooth scrolling disabled (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` off) for consistent 1-notch stepping across Windows and macOS; Mac layers invert both wheel and drag scroll directions relative to Windows
-- **Custom Module (`config/src/behavior_os_mode.c`)**:
-  - Stores Windows/Mac preference per BLE profile in internal flash (`nmouse/os_modes`)
-  - Defaults: **Profile 0 = Windows**, **Profile 1 = Mac**
-  - Automatically restores the matching OS base layer on boot, deep sleep wake, and `BT_SEL` profile switching
+- **Custom Modules (`config/src/`)**:
+  - **`driver_nmouse_encoder.c` (`nmouse,detent-encoder`)**: Detent-locked quadrature encoder driver (IRQ wake + 2 kHz active sampling + 50 ms idle sleep) eliminating missed detents, partial-notch triggers, and 2-pitch coalesced jumps
+  - **`behavior_nmouse_scroll.c` (`zmk,behavior-nmouse-scroll`)**: Direct 1-detent integer wheel scroll with single-tick reverse-glitch suppression (all layers) and velocity acceleration (Windows `L1` only)
+  - **`behavior_os_mode.c` (`zmk,behavior-os-mode`)**: Persists Windows/Mac preference per BLE profile in internal flash (`nmouse/os_modes`; defaults: Profile 0 = Windows, Profile 1 = Mac) and auto-restores on boot, wake, and `BT_SEL`
+  - **`input_processor_nmouse_tuning.c` & `nmouse_web_serial.c`**: Runtime-adjustable sensor rotation (`-30°..+30°`), pointer speed (`50%..200%`), L1 wheel accel, reverse filter, and drag scroll divisor (`1/1..1/8`) persisted in flash (`nmouse_tune/cfg`) and controlled over USB Web Serial
+
+---
+
+## 🌐 Browser Configuration (Web Configurator & ZMK Studio)
+
+- **N-Mouse Web Configurator (`docs/index.html`)**: Open **[https://hrhmshdm.github.io/project-n-mouse-a/](https://hrhmshdm.github.io/project-n-mouse-a/)** in Chrome/Edge over USB-C to tune sensor rotation (with horizontal trajectory pad), pointer speed, Windows L1 wheel acceleration, reverse-glitch filter, and drag scroll speed in real time with automatic flash persistence and one-click reset.
+- **ZMK Studio**: Enabled (`CONFIG_ZMK_STUDIO=y`, `CONFIG_ZMK_STUDIO_LOCKING=n`) for live button remapping at **[https://zmk.studio/](https://zmk.studio/)** via the secondary USB CDC-ACM port.
 
 ---
 
@@ -88,8 +95,8 @@ See [`hardware/`](hardware/) for schematics, PCB, and 3D reference files.
 | **Middle (`SW3`)** | Middle Click | Middle Click | Task View (`Win + Tab`) | Mission Control (`Ctrl + ↑`) | Tap: `BT_SEL 1` (Mac) / Hold 3s: Clear P1 |
 | **Side (`SW4`)** | Tap: Back (`MB4`) / Hold: L3 | Tap: Back (`Cmd + [`) / Hold: L4 | *(Held)* | *(Held)* | *(Held)* |
 | **EX (`SW5`)** | Tap: `BS` / Hold: `Ctrl` | Tap: `BS` / Hold: `Cmd` | `Delete` | `Forward Delete` | Tap: **Toggle Win/Mac (Save)** / Hold 2s: **Bootloader** |
-| **Wheel** | Vertical Scroll | Vertical Scroll (Inverted) | Horizontal Scroll | Horizontal Scroll (Inverted) | Vertical Scroll (L6 Inverted) |
-| **Sensor** | Cursor | Cursor | Cursor | Cursor | Drag Scroll (`1/4`x, X/Y Snap; L6 Inverted) |
+| **Wheel** | Vertical Scroll (Accel + Filter) | Vertical Scroll (Inverted, Filter) | Horizontal Scroll | Horizontal Scroll (Inverted) | Vertical Scroll (L6 Inverted) |
+| **Sensor** | Cursor (Rot + Speed) | Cursor (Rot + Speed) | Cursor (Rot + Speed) | Cursor (Rot + Speed) | Drag Scroll (Rot, X/Y Snap, `1/1..1/8`; L6 Inverted) |
 
 > **Note (macOS Back/Forward)**: Uses `LG(LBKT)` (`Cmd + [`) and `LG(RBKT)` (`Cmd + ]`) so Safari and Finder navigation works natively when macOS recognizes the mouse as a standard ANSI HID device.
 

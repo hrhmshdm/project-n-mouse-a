@@ -50,21 +50,28 @@
 
 ## ⚙️ ファームウェア構成（ZMK v0.4）
 
-- **ビルドターゲット**: `xiao_ble//zmk`
+- **ビルドターゲット**: `xiao_ble//zmk`（`snippet: studio-rpc-usb-uart`）
 - **外部モジュール（`config/west.yml`）**:
   - [`badjeff/zmk-pmw3610-driver`](https://github.com/badjeff/zmk-pmw3610-driver) — PMW3610センサー（CPI `1000`、12msレポート間隔、`invert-x` / `invert-y`、`force-awake`）
-  - [`elekit-official/zmk_encoder`](https://github.com/elekit-official/zmk_encoder) — 1ノッチ＝1ダイレクト送信の低遅延スクロール（`&ec_ms`、EC11専用スレッド動作）
-  - [`kot149/zmk-scroll-snap`](https://github.com/kot149/zmk-scroll-snap) — ドラッグスクロールのX/Y軸ロック（`&zip_scroll_snap`、`1/4`倍 `&zip_scroll_scaler`＋`track-remainders` 併用）
+  - [`kot149/zmk-scroll-snap`](https://github.com/kot149/zmk-scroll-snap) — ドラッグスクロールのX/Y軸ロック（`&zip_scroll_snap`）
   - [`caksoylar/zmk-rgbled-widget`](https://github.com/caksoylar/zmk-rgbled-widget) — バッテリー・BLE状態LED表示
 - **省電力＆クロスOS安定化**:
   - 内蔵DC/DCコンバータ有効化（`xiao_ble.overlay` の `&reg1` で設定）
   - BLE送信出力 `-4 dBm`、ペリフェラルレイテンシ `30`、PHY 2M、アイドル `10秒`、ディープスリープ `10分`
   - 非対称デバウンス（押下 `1 ms` / 離上 `5 ms`）によるクリック応答短縮
   - スムーススクロール無効化（`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` オフ）により、Windows・Mac双方で1ノッチ単位の安定したスクロールを実現（Macレイヤーではホイール・ドラッグスクロールともWindowsに対して上下左右反転）
-- **カスタムモジュール（`config/src/behavior_os_mode.c`）**:
-  - BTプロファイルごとの Windows / Mac 設定を内蔵フラッシュ（`nmouse/os_modes`）へ保存
-  - 初期値：**Profile 0 = Windows**、**Profile 1 = Mac**
-  - 起動時・ディープスリープ復帰時・`BT_SEL` 切替時に自動で対応OSレイヤーを復元
+- **カスタムモジュール（`config/src/`）**:
+  - **`driver_nmouse_encoder.c` (`nmouse,detent-encoder`)**: デテント同期クアドラチャ・エンコーダドライバ（待機時はGPIO割り込み待ち、回転中のみ2 kHzサンプリング＋50ms静止で自動スリープ）により、空振り・途中戻り誤発火・2ピッチまとめ出しを解消
+  - **`behavior_nmouse_scroll.c` (`zmk,behavior-nmouse-scroll`)**: ダイレクト1ノッチ整数スクロール＋全レイヤー単発逆飛び抑制＋Windows（`L1`）限定ホイール速度加速
+  - **`behavior_os_mode.c` (`zmk,behavior-os-mode`)**: BTプロファイルごとの Windows / Mac 設定を内蔵フラッシュ（`nmouse/os_modes`）へ保存（初期値: Profile 0 = Windows / Profile 1 = Mac）し、起動・復帰・切替時に自動復元
+  - **`input_processor_nmouse_tuning.c` & `nmouse_web_serial.c`**: センサー角度補正（`-30°〜+30°`）・カーソル感度（`50%〜200%`）・L1加速・逆飛び抑制・ドラッグスクロール速度（`1/1〜1/8`）を USB Web Serial 経由でリアルタイム変更＆フラッシュ保存（`nmouse_tune/cfg`）
+
+---
+
+## 🌐 ブラウザ設定（Web Configurator & ZMK Studio）
+
+- **N-Mouse Web Configurator（`docs/index.html`）**: Chrome / Edge で **[https://hrhmshdm.github.io/project-n-mouse-a/](https://hrhmshdm.github.io/project-n-mouse-a/)** を開き USB-C 接続するだけで、センサー角度補正（水平チェックパッド付き）・カーソル感度・Windows L1 ホイール加速・逆飛び抑制・ドラッグスクロール速度をリアルタイム調整＆自動フラッシュ保存・一発リセットできます。
+- **ZMK Studio**: 有効化済み（`CONFIG_ZMK_STUDIO=y` / `CONFIG_ZMK_STUDIO_LOCKING=n`）。**[https://zmk.studio/](https://zmk.studio/)** から 5 ボタンの割り当てをリアルタイム変更できます。
 
 ---
 
@@ -88,8 +95,8 @@
 | **中 (`SW3`)** | 中クリック | 中クリック | タスクビュー（`Win + Tab`） | Mission Control（`Ctrl + ↑`） | 短押し：`BT_SEL 1`（初期：Mac） / 3秒長押し：P1解除 |
 | **サイド (`SW4`)** | 短押し：戻る (`MB4`) / 長押し：L3 | 短押し：戻る (`Cmd + [`) / 長押し：L4 | *（ホールド中）* | *（ホールド中）* | *（ホールド中）* |
 | **EX (`SW5`)** | 短押し：`BS` / 長押し：`Ctrl` | 短押し：`BS` / 長押し：`Cmd` | `Delete` | `Delete`（前方削除） | 短押し：**Win/Mac切替（記憶）** / 2秒長押し：**ブートローダー** |
-| **ホイール** | 縦スクロール | 縦スクロール（反転） | 横スクロール | 横スクロール（反転） | 縦スクロール（L6は反転） |
-| **センサー移動** | カーソル移動 | カーソル移動 | カーソル移動 | カーソル移動 | ドラッグスクロール（`1/4`倍・X/Y軸ロック・L6は反転） |
+| **ホイール** | 縦スクロール（加速＋逆飛び抑制） | 縦スクロール（反転＋逆飛び抑制） | 横スクロール | 横スクロール（反転） | 縦スクロール（L6は反転） |
+| **センサー移動** | カーソル（角度＋感度補正） | カーソル（角度＋感度補正） | カーソル（角度＋感度補正） | カーソル（角度＋感度補正） | ドラッグスクロール（角度・X/Y軸ロック・`1/1〜1/8`・L6反転） |
 
 > **補足（macOS 戻る・進む）**: macOSが外付けHIDデバイスを標準（ANSI）配列として認識する前提で `LG(LBKT)`（`Cmd + [`）と `LG(RBKT)`（`Cmd + ]`）を割り当てており、SafariやFinderでもそのまま動作します。
 
