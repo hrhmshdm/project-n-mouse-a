@@ -507,15 +507,13 @@
             通常は 1:1 の精密スクロール、一定速度以上で強く弾くと一定リズムで高速巡航（フリースピン）へ切り替わります。巡航中に同方向へ弾くとさらにギアアップ、逆 1 ノッチ・クリック・Ctrl で 0ms 即停止します。
           </p>
           <div class="slider-row">
-            <input id="inpInertia" type="range" min="0" max="5" step="1" value="2" />
+            <input id="inpInertia" type="range" min="0" max="3" step="1" value="2" />
           </div>
           <div class="presets">
             <button type="button" data-set="inertia" data-val="0">OFF</button>
             <button type="button" data-set="inertia" data-val="1">ゆっくり (1)</button>
             <button type="button" data-set="inertia" data-val="2">標準 (2)</button>
-            <button type="button" data-set="inertia" data-val="3">速め (3)</button>
-            <button type="button" data-set="inertia" data-val="4">高速 (4)</button>
-            <button type="button" data-set="inertia" data-val="5">超高速 (5)</button>
+            <button type="button" data-set="inertia" data-val="3">超高速 (3)</button>
           </div>
         </section>
 
@@ -625,7 +623,7 @@
       inertia: 2,
     };
 
-    const inertiaLabels = ['OFF', 'ゆっくり (1)', '標準 (2)', '速め (3)', '高速 (4)', '超高速 (5)'];
+    const inertiaLabels = ['OFF', 'ゆっくり (1)', '標準 (2)', '超高速 (3)'];
 
     function log(msg) {
       const ts = new Date().toTimeString().slice(0, 8);
