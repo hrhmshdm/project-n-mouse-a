@@ -54,12 +54,13 @@ static void send_current_cfg_ok(void) {
     struct nmouse_tuning_cfg cfg;
     nmouse_tuning_get(&cfg);
 
-    char out[128];
+    char out[160];
     snprintf(out, sizeof(out),
-             "OK {\"rot\":%d,\"speed\":%u,\"accel\":%u,\"mid\":%u,\"fast\":%u,\"rev\":%u,\"drag\":%u}\n",
+             "OK {\"rot\":%d,\"speed\":%u,\"accel\":%u,\"mid\":%u,\"fast\":%u,\"rev\":%u,\"drag\":%u,\"inertia\":%u}\n",
              (int)cfg.rot_deg, (unsigned int)cfg.speed_pct, (unsigned int)cfg.accel_en,
              (unsigned int)cfg.accel_mid, (unsigned int)cfg.accel_fast,
-             (unsigned int)cfg.rev_filter_ms, (unsigned int)cfg.drag_div);
+             (unsigned int)cfg.rev_filter_ms, (unsigned int)cfg.drag_div,
+             (unsigned int)cfg.inertia_lvl);
     uart_send_str(out);
 }
 

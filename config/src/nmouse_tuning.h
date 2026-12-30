@@ -9,7 +9,7 @@
 #include <stdint.h>
 
 #define NMOUSE_TUNING_MAGIC   0x4E4DU /* 'NM' */
-#define NMOUSE_TUNING_VERSION 2U
+#define NMOUSE_TUNING_VERSION 3U
 
 #define NMOUSE_ROT_MIN_DEG     (-30)
 #define NMOUSE_ROT_MAX_DEG     (30)
@@ -22,6 +22,7 @@
 #define NMOUSE_REV_FILTER_MAX  60
 #define NMOUSE_DRAG_DIV_MIN    1
 #define NMOUSE_DRAG_DIV_MAX    8
+#define NMOUSE_INERTIA_MAX     5
 
 struct nmouse_tuning_cfg {
     uint16_t magic;
@@ -33,6 +34,7 @@ struct nmouse_tuning_cfg {
     uint8_t accel_fast;    /* 1 .. 10 (default 4) */
     uint8_t rev_filter_ms; /* 0 .. 60 ms (default 40) */
     uint8_t drag_div;      /* 1 .. 8 -> 1/N drag scroll speed (default 4) */
+    uint8_t inertia_lvl;   /* 0 = OFF, 1..5 = Win L1 wheel inertia strength (default 2) */
 };
 
 void nmouse_tuning_get(struct nmouse_tuning_cfg *out);

@@ -497,7 +497,29 @@
           </div>
         </section>
 
-        <!-- 4. Encoder Reverse Glitch Filter -->
+        <!-- 4. Windows L1 Wheel Inertia -->
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">Windows (L1) ホイール慣性スクロール</h2>
+            <span id="valInertia" class="value-pill">標準 (2)</span>
+          </div>
+          <p class="card-desc">
+            勢いよく弾いたあとに指を離しても惰性で減速しながらスクロールします（Windows L1 限定）。クリック・Ctrl・逆回転 1 ノッチで即停止します。
+          </p>
+          <div class="slider-row">
+            <input id="inpInertia" type="range" min="0" max="5" step="1" value="2" />
+          </div>
+          <div class="presets">
+            <button type="button" data-set="inertia" data-val="0">OFF</button>
+            <button type="button" data-set="inertia" data-val="1">弱 (1)</button>
+            <button type="button" data-set="inertia" data-val="2">標準 (2)</button>
+            <button type="button" data-set="inertia" data-val="3">中強 (3)</button>
+            <button type="button" data-set="inertia" data-val="4">強 (4)</button>
+            <button type="button" data-set="inertia" data-val="5">最強 (5)</button>
+          </div>
+        </section>
+
+        <!-- 5. Encoder Reverse Glitch Filter -->
         <section class="card">
           <div class="card-head">
             <h2 class="card-title">エンコーダ単発逆飛び抑制</h2>
@@ -575,6 +597,8 @@
       valRev: document.getElementById('valRev'),
       inpDrag: document.getElementById('inpDrag'),
       valDrag: document.getElementById('valDrag'),
+      inpInertia: document.getElementById('inpInertia'),
+      valInertia: document.getElementById('valInertia'),
       anglePad: document.getElementById('anglePad'),
       btnClearPad: document.getElementById('btnClearPad'),
     };
@@ -598,7 +622,10 @@
       fast: 4,
       rev: 40,
       drag: 4,
+      inertia: 2,
     };
+
+    const inertiaLabels = ['OFF', '弱 (1)', '標準 (2)', '中強 (3)', '強 (4)', '最強 (5)'];
 
     function log(msg) {
       const ts = new Date().toTimeString().slice(0, 8);
@@ -635,6 +662,9 @@
 
       els.inpDrag.value = state.drag;
       els.valDrag.textContent = `1 / ${state.drag}`;
+
+      els.inpInertia.value = state.inertia;
+      els.valInertia.textContent = inertiaLabels[state.inertia] ?? `${state.inertia}`;
 
       document.querySelectorAll('[data-set]').forEach((btn) => {
         const k = btn.dataset.set;
@@ -818,6 +848,7 @@
     els.inpFast.addEventListener('input', (e) => queueSet('fast', Number(e.target.value)));
     els.inpRev.addEventListener('input', (e) => queueSet('rev', Number(e.target.value)));
     els.inpDrag.addEventListener('input', (e) => queueSet('drag', Number(e.target.value)));
+    els.inpInertia.addEventListener('input', (e) => queueSet('inertia', Number(e.target.value)));
 
     document.querySelectorAll('[data-set]').forEach((btn) => {
       btn.addEventListener('click', () => {
