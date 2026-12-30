@@ -1,0 +1,17 @@
+description: Detent-locked quadrature rotary encoder sensor driver for N-Mouse
+
+compatible: "nmouse,detent-encoder"
+
+properties:
+  a-gpios:
+    type: phandle-array
+    required: true
+    description: Channel A GPIO
+  b-gpios:
+    type: phandle-array
+    required: true
+    description: Channel B GPIO
+  detents:
+    type: int
+    default: 24
+    description: Physical detents per full 360-degree rotation
