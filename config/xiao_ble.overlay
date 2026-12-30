@@ -54,7 +54,7 @@
         compatible = "alps,ec11";
         a-gpios = <&xiao_d 1 GPIO_ACTIVE_HIGH>;  // ENC_A (D1, external 100k pull-up)
         b-gpios = <&xiao_d 2 GPIO_ACTIVE_HIGH>;  // ENC_B (D2, external 100k pull-up)
-        steps = <12>;
+        steps = <48>;
         status = "okay";
     };
 
