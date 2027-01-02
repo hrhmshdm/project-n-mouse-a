@@ -56,6 +56,7 @@
         b-gpios = <&xiao_d 2 GPIO_ACTIVE_HIGH>;  // ENC_B (D2, external 100k pull-up)
         detents = <24>;
         mode = "half-step";
+        rest-states = "same";
         status = "okay";
     };
 
